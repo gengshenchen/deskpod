@@ -7,7 +7,7 @@ OUT_DIR   := build
 SCH_FILE  := $(firstword $(wildcard $(KICAD_DIR)/*.kicad_sch))
 PCB_FILE  := $(firstword $(wildcard $(KICAD_DIR)/*.kicad_pcb))
 
-.PHONY: help fetch-part fetch-all-parts sync-pins erc drc check step render clean
+.PHONY: help fetch-part fetch-all-parts sync-pins erc drc check step render release enclosure clean
 
 help: ## 显示可用硬件 CI 命令
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -55,6 +55,12 @@ render: ## 导出 PCB 顶层/底层 SVG 预览图用于人工与 AI 视觉审查
 	kicad-cli pcb export svg --layers "F.Cu,F.SilkS,F.Fab,Edge.Cuts" -o $(OUT_DIR)/render/top.svg "$(PCB_FILE)"
 	kicad-cli pcb export svg --layers "B.Cu,B.SilkS,B.Fab,Edge.Cuts" -o $(OUT_DIR)/render/bottom.svg "$(PCB_FILE)"
 	@echo "[OK] Rendered $(OUT_DIR)/render/{top,bottom}.svg"
+
+release: check ## 导出嘉立创 4 层生产制造包 (Gerber + Drill + BOM + CPL + 下单核查清单) 到 releases/v0.1/
+	python3 scripts/export_jlcpcb_release.py
+
+enclosure: ## 运行参数化 build123d 外壳脚本并导出三维猴 STEP/STL 及渲染图
+	.venv/bin/python mechanics/enclosure.py
 
 clean: ## 清理临时构建输出
 	rm -rf $(OUT_DIR)

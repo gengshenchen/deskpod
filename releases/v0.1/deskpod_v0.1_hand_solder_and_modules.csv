@@ -1,0 +1,10 @@
+Ref,Description,LCSC / Source,Qty,Assembly Notes
+ENC1,Alps EC11E18244A5 (20mm D-shaft w/ switch),C255515,1,Front THT (hand solder 5 pins + 2 tabs)
+J5,1x8 2.54mm Female Pin Header (H=8.5mm),Generic / 淘宝,1,"Front THT for 1.69"" IPS ST7789 breakout"
+J6,2x8 2.54mm Female Pin Header (H=8.5mm),Generic / 淘宝,1,Rear THT Backpack Expansion Bus
+"LED1,LED2,LED3",WS2812C-2020-V6 (ONLY if ordering Bottom-only SMT!),C55109522,3,Optional Top SMD — omit if ordering Full Double-Side SMT
+LCD1,"1.69"" 240x280 IPS ST7789 8-Pin SPI Module (GMT020/ZJY169)",淘宝 ~¥15,1,"Verify pin order: 1:GND,2:VCC,3:SCL,4:SDA,5:RES,6:DC,7:CS,8:BLK"
+BAT1,3.7V 1200mAh 603450 LiPo w/ PCM & JST-PH 2.0 Plug,淘宝 ~¥12,1,VERIFY RED=+ / BLACK=- polarity against J4 silkscreen before plugging!
+SW_MX,3x Kailh/Gateron MX Mechanical Switches + DSA/XDA Keycaps,淘宝 ~¥10,3,Hot-swap plug-in from front through switch plate
+KNOB,6mm D-Shaft CNC Aluminum Knurled Knob (OD 16-18mm),淘宝 ~¥6,1,Press-fit onto ENC1 shaft
+FASTENERS,6x M2.5x4mm OD3.5mm Heat-Set Brass Inserts + 6x M2.5x8mm Screws,淘宝 ~¥5,6,4 corner enclosure screws + 2 rear Backpack lock nuts
