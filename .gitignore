@@ -1,0 +1,42 @@
+# KiCad 8/9/10 transient & backup files
+*-backups/
+*.lck
+*.bak
+*.000
+*.bck
+*.kicad_prl
+fp-info-cache
+*-cache.lib
+*-rescue.*
+_autosave-*
+*.tmp
+
+# Large vendor 3D STEP meshes (re-fetch locally via `make fetch-all-parts`; keep lightweight .wrl in Git)
+hardware/libs/*.3dshapes/*.step
+
+# Build / CI temporary outputs (keep curated archives under releases/)
+build/
+hardware/kicad/build/
+hardware/kicad/erc-report.json
+hardware/kicad/drc-report.json
+hardware/kicad/render/
+
+# Python / uv / CAD
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+mechanics/export/*.tmp
+
+# Firmware toolchains (ESP-IDF / PlatformIO / CMake / Rust)
+firmware/build/
+firmware/.pio/
+firmware/target/
+firmware/sdkconfig.old
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/.ropeproject

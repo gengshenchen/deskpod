@@ -1,0 +1,310 @@
+# DeskPod V0.1 — Single Source of Truth 引脚与总线契约
+# 修改本文件后务必运行 `make sync-pins` 同步更新 firmware/include/deskpod_pins.h
+# 并核对 KiCad 原理图网络标号 100% 一致。
+
+project:
+  name: "deskpod"
+  hw_revision: "v0.1"
+  mcu: "ESP32-S3-WROOM-1-N16R8"
+  mcu_lcsc: "C2913202"
+
+# 严禁使用的引脚（软件/硬件自动校验红线）
+reserved_pins:
+  - gpio: 35
+    reason: "N16R8 内部 Octal 8MB PSRAM (SPIIO6) 占用，外接会导致启动死机"
+  - gpio: 36
+    reason: "N16R8 内部 Octal 8MB PSRAM (SPIIO7) 占用，外接会导致启动死机"
+  - gpio: 37
+    reason: "N16R8 内部 Octal 8MB PSRAM (SPIDQS) 占用，外接会导致启动死机"
+  - gpio: 45
+    reason: "Strapping 引脚 (VDD_SPI 电压选择)，上电严禁拉高"
+  - gpio: 46
+    reason: "Strapping 引脚 (ROM 日志控制)，上电严禁拉高"
+
+power_rails:
+  - name: "VBUS_5V"
+    voltage_v: 5.0
+    max_current_ma: 1500
+    source: "USB-C (J1), CC1/CC2 独立 5.1kΩ 下拉"
+  - name: "V_BAT"
+    voltage_v: 3.7
+    range_v: [3.3, 4.2]
+    source: "JST-PH 2.0 (J_BAT) 1S LiPo (带保护板)"
+  - name: "V_SYS"
+    voltage_v: 4.2
+    range_v: [3.3, 4.7]
+    source: "Power Path 输出 (SS34 + AO3401A)"
+  - name: "3V3_SYS"
+    voltage_v: 3.33
+    max_current_ma: 2000
+    regulator: "SY8089AAAC (C78988) + 2.2uH (C408335), R1=100k, R2=22k"
+  - name: "3V3_EXT"
+    voltage_v: 3.33
+    max_current_ma: 1000
+    switch: "AO3401A (Q2), 由 GPIO21 (EXT_PWR_EN_N) 低电平使能，默认关断"
+
+buses:
+  i2c0:
+    voltage_domain: "3V3_EXT"
+    pullup_ohm: 4700
+    sda_gpio: 8
+    scl_gpio: 9
+    devices:
+      - name: "SHT40-BD1B-R2"
+        lcsc: "C7461849"
+        addr_hex: "0x45"
+        notes: "注意 -BD1B 变体 I2C 地址为 0x45（-AD1B 为 0x44）"
+      - name: "Qwiic_1_2"
+        addr_hex: "external"
+        notes: "双 SH1.0 4Pin 外部传感器总线"
+      - name: "Backpack_ID_EEPROM"
+        addr_hex: "0x50"
+        notes: "预留给未来扩展背夹的 AT24C02 自动识别 EEPROM"
+
+  spi2_shared:
+    voltage_domain: "3V3_EXT"
+    sck_gpio: 12
+    mosi_gpio: 11
+    miso_gpio: 13
+    devices:
+      - name: "ST7789V2_1.69_IPS"
+        cs_gpio: 10
+        notes: "板载 1.69 寸 240x280 彩屏（仅写）"
+      - name: "Backpack_SPI"
+        cs_gpio: 39
+        notes: "背面 16-Pin 扩展槽专用 CS（外部 10k 上拉到 3V3_EXT）"
+
+  i2s0_backpack:
+    bclk_gpio: 40
+    ws_gpio: 41
+    dout_gpio: 42
+    din_gpio: 3
+    notes: "预留给 AI 语音背夹（INMP441 麦克风 + MAX98357A 功放）"
+
+  uart1_backpack:
+    tx_gpio: 17
+    rx_gpio: 18
+    notes: "预留给背面扩展槽 UART（串口调试/GPS/毫米波雷达等）"
+
+pins:
+  - gpio: 0
+    macro: "PIN_BTN_BOOT"
+    net: "BTN_BOOT"
+    direction: "INPUT_PULLUP"
+    subsystem: "system"
+    notes: "Strapping 引脚：按住上电进入 USB 烧录模式"
+
+  - gpio: 1
+    macro: "PIN_BAT_ADC"
+    net: "BAT_ADC"
+    direction: "ANALOG_IN"
+    subsystem: "power"
+    notes: "ADC1_CH0（与 Wi-Fi 无冲突）；V_BAT 经 100k/100k 分压 + 100nF 滤波"
+
+  - gpio: 2
+    macro: "PIN_USB_DET"
+    net: "USB_VBUS_DET"
+    direction: "INPUT"
+    subsystem: "power"
+    notes: "ADC1_CH1；VBUS_5V 经 100k/100k 分压，高电平表示已插 USB"
+
+  - gpio: 3
+    macro: "PIN_I2S_DIN"
+    net: "I2S_DIN"
+    direction: "INPUT"
+    subsystem: "expansion"
+    notes: "背面扩展槽 I2S 麦克风数据输入（3V3_EXT 上电前断电，避免影响上电）"
+
+  - gpio: 4
+    macro: "PIN_KEY_1"
+    net: "KEY1"
+    direction: "INPUT_PULLUP"
+    subsystem: "input"
+    notes: "正面机械键 #1（左），低电平有效"
+
+  - gpio: 5
+    macro: "PIN_KEY_2"
+    net: "KEY2"
+    direction: "INPUT_PULLUP"
+    subsystem: "input"
+    notes: "正面机械键 #2（中），低电平有效"
+
+  - gpio: 6
+    macro: "PIN_KEY_3"
+    net: "KEY3"
+    direction: "INPUT_PULLUP"
+    subsystem: "input"
+    notes: "正面机械键 #3（右），低电平有效"
+
+  - gpio: 7
+    macro: "PIN_ENC_SW"
+    net: "ENC_SW"
+    direction: "INPUT_PULLUP"
+    subsystem: "input"
+    notes: "EC11 旋钮按压微动，低电平有效"
+
+  - gpio: 8
+    macro: "PIN_I2C_SDA"
+    net: "I2C_SDA"
+    direction: "BIDIR_OD"
+    subsystem: "i2c"
+    notes: "共享 I2C SDA（4.7kΩ 上拉到 3V3_EXT）"
+
+  - gpio: 9
+    macro: "PIN_I2C_SCL"
+    net: "I2C_SCL"
+    direction: "BIDIR_OD"
+    subsystem: "i2c"
+    notes: "共享 I2C SCL（4.7kΩ 上拉到 3V3_EXT）"
+
+  - gpio: 10
+    macro: "PIN_LCD_CS"
+    net: "LCD_CS"
+    direction: "OUTPUT"
+    subsystem: "display"
+    notes: "1.69 IPS ST7789 片选，低有效"
+
+  - gpio: 11
+    macro: "PIN_SPI_MOSI"
+    net: "SPI_MOSI"
+    direction: "OUTPUT"
+    subsystem: "spi"
+    notes: "共享 SPI MOSI（IPS 屏 + 扩展槽）"
+
+  - gpio: 12
+    macro: "PIN_SPI_SCK"
+    net: "SPI_SCK"
+    direction: "OUTPUT"
+    subsystem: "spi"
+    notes: "共享 SPI SCK（IPS 屏 + 扩展槽）"
+
+  - gpio: 13
+    macro: "PIN_SPI_MISO"
+    net: "SPI_MISO"
+    direction: "INPUT"
+    subsystem: "spi"
+    notes: "共享 SPI MISO（扩展槽回读）"
+
+  - gpio: 14
+    macro: "PIN_LCD_DC"
+    net: "LCD_DC"
+    direction: "OUTPUT"
+    subsystem: "display"
+    notes: "ST7789 数据/命令切换"
+
+  - gpio: 15
+    macro: "PIN_LCD_RST"
+    net: "LCD_RST"
+    direction: "OUTPUT"
+    subsystem: "display"
+    notes: "ST7789 硬件复位，低有效"
+
+  - gpio: 16
+    macro: "PIN_LCD_BL"
+    net: "LCD_BL"
+    direction: "PWM_OUT"
+    subsystem: "display"
+    notes: "ST7789 背光 PWM 调光（10kΩ 下拉，启动默认暗屏防闪白）"
+
+  - gpio: 17
+    macro: "PIN_EXP_UART_TX"
+    net: "EXP_UART_TX"
+    direction: "OUTPUT"
+    subsystem: "expansion"
+    notes: "背面扩展槽 UART1 TX"
+
+  - gpio: 18
+    macro: "PIN_EXP_UART_RX"
+    net: "EXP_UART_RX"
+    direction: "INPUT"
+    subsystem: "expansion"
+    notes: "背面扩展槽 UART1 RX"
+
+  - gpio: 19
+    macro: "PIN_USB_DM"
+    net: "USB_DM"
+    direction: "USB"
+    subsystem: "usb"
+    notes: "ESP32-S3 原生 USB D-（经 USBLC6 ESD 防护）"
+
+  - gpio: 20
+    macro: "PIN_USB_DP"
+    net: "USB_DP"
+    direction: "USB"
+    subsystem: "usb"
+    notes: "ESP32-S3 原生 USB D+（经 USBLC6 ESD 防护）"
+
+  - gpio: 21
+    macro: "PIN_EXT_PWR_EN_N"
+    net: "EXT_PWR_EN_N"
+    direction: "OUTPUT_HIGH_DEFAULT"
+    subsystem: "power"
+    notes: "3V3_EXT 负载开关控制：输出 LOW 开启外设电源，HIGH/浮空关断"
+
+  - gpio: 38
+    macro: "PIN_RGB_DATA"
+    net: "RGB_DATA"
+    direction: "OUTPUT"
+    subsystem: "led"
+    notes: "3 颗 WS2812C-2020 级联数据线（供电接 3V3_EXT）"
+
+  - gpio: 39
+    macro: "PIN_EXP_SPI_CS"
+    net: "EXP_SPI_CS"
+    direction: "OUTPUT_HIGH_DEFAULT"
+    subsystem: "expansion"
+    notes: "背面扩展槽 SPI 片选（10kΩ 上拉到 3V3_EXT）"
+
+  - gpio: 40
+    macro: "PIN_I2S_BCLK"
+    net: "I2S_BCLK"
+    direction: "OUTPUT"
+    subsystem: "expansion"
+    notes: "背面扩展槽 I2S 位时钟"
+
+  - gpio: 41
+    macro: "PIN_I2S_WS"
+    net: "I2S_WS"
+    direction: "OUTPUT"
+    subsystem: "expansion"
+    notes: "背面扩展槽 I2S 声道时钟 (LRCK)"
+
+  - gpio: 42
+    macro: "PIN_I2S_DOUT"
+    net: "I2S_DOUT"
+    direction: "OUTPUT"
+    subsystem: "expansion"
+    notes: "背面扩展槽 I2S 音频输出（接 MAX98357A）"
+
+  - gpio: 47
+    macro: "PIN_ENC_A"
+    net: "ENC_A"
+    direction: "INPUT_PULLUP"
+    subsystem: "input"
+    notes: "EC11 旋转编码器 A 相（10k 上拉 + 10k/10nF 硬件 RC 消抖）"
+
+  - gpio: 48
+    macro: "PIN_ENC_B"
+    net: "ENC_B"
+    direction: "INPUT_PULLUP"
+    subsystem: "input"
+    notes: "EC11 旋转编码器 B 相（10k 上拉 + 10k/10nF 硬件 RC 消抖）"
+
+# 背面标准化 16-Pin 扩展背夹连接器定义（2x8 2.54mm 排母，双 M2.5 定位孔距 44.0 mm）
+backpack_connector_2x8:
+  1: "V_SYS"
+  2: "3V3_EXT"
+  3: "GND"
+  4: "GND"
+  5: "I2C_SDA (GPIO8)"
+  6: "I2C_SCL (GPIO9)"
+  7: "EXP_UART_TX (GPIO17)"
+  8: "EXP_UART_RX (GPIO18)"
+  9: "SPI_SCK (GPIO12)"
+  10: "SPI_MOSI (GPIO11)"
+  11: "SPI_MISO (GPIO13)"
+  12: "EXP_SPI_CS (GPIO39)"
+  13: "I2S_BCLK (GPIO40)"
+  14: "I2S_WS (GPIO41)"
+  15: "I2S_DOUT (GPIO42)"
+  16: "I2S_DIN (GPIO3)"

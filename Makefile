@@ -1,0 +1,60 @@
+SHELL := /usr/bin/env bash
+.DEFAULT_GOAL := help
+
+KICAD_DIR := hardware/kicad
+LIB_DIR   := hardware/libs
+OUT_DIR   := build
+SCH_FILE  := $(firstword $(wildcard $(KICAD_DIR)/*.kicad_sch))
+PCB_FILE  := $(firstword $(wildcard $(KICAD_DIR)/*.kicad_pcb))
+
+.PHONY: help fetch-part fetch-all-parts sync-pins erc drc check step render clean
+
+help: ## 显示可用硬件 CI 命令
+	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
+
+fetch-part: ## 从立创商城国内接口拉取真实符号/封装/3D模型 (用法: make fetch-part LCSC=C2913202)
+	@test -n "$(LCSC)" || (echo "请指定 LCSC 料号，例如: make fetch-part LCSC=C2913202" && exit 1)
+	@mkdir -p $(LIB_DIR)
+	~/work/hardware/scripts/lceda2kicad --full --overwrite --project-relative --output $(LIB_DIR)/lcsc.kicad_sym --lcsc_id $(LCSC)
+	@sed -i 's|\$${KIPRJMOD}/hardware/libs/|\$${KIPRJMOD}/../libs/|g' $(LIB_DIR)/lcsc.pretty/*.kicad_mod
+
+fetch-all-parts: ## 按 spec/bom-plan.md 批量拉取/还原全部 29 颗立创封装与 3D STEP 模型
+	@mkdir -p $(LIB_DIR)
+	~/work/hardware/scripts/lceda2kicad --full --overwrite --project-relative --output $(LIB_DIR)/lcsc.kicad_sym --lcsc_id \
+		C2913202 C78988 C725790 C408335 C7519 C7461849 C15127 C8678 C165948 C160404 \
+		C295747 C2976072 C2286 C72043 C318884 C431540 C255515 C5184526 \
+		C23186 C4190 C21190 C23162 C25803 C31850 C25804 C14663 C57112 C15850 C45783
+	@sed -i 's|\$${KIPRJMOD}/hardware/libs/|\$${KIPRJMOD}/../libs/|g' $(LIB_DIR)/lcsc.pretty/*.kicad_mod
+
+sync-pins: ## 从 spec/pins.yaml 校验并同步生成 firmware/include/deskpod_pins.h
+	python3 scripts/gen_pins_header.py
+
+erc: ## 运行 KiCad 原理图电气规则检查 (0 Error 门禁)
+	@test -n "$(SCH_FILE)" || (echo "未找到 $(KICAD_DIR)/*.kicad_sch" && exit 1)
+	@mkdir -p $(OUT_DIR)
+	kicad-cli sch erc --format json --severity-error --exit-code-violations -o $(OUT_DIR)/erc.json "$(SCH_FILE)"
+	@echo "[OK] ERC passed: $(OUT_DIR)/erc.json"
+
+drc: ## 运行 KiCad PCB 设计规则检查 (0 Error 门禁)
+	@test -n "$(PCB_FILE)" || (echo "未找到 $(KICAD_DIR)/*.kicad_pcb" && exit 1)
+	@mkdir -p $(OUT_DIR)
+	kicad-cli pcb drc --format json --severity-error --exit-code-violations -o $(OUT_DIR)/drc.json "$(PCB_FILE)"
+	@echo "[OK] DRC passed: $(OUT_DIR)/drc.json"
+
+check: erc drc ## 运行全套硬件自动化检查 (ERC + DRC)
+
+step: ## 导出整板 3D STEP 模型用于外壳装配与干涉检查
+	@test -n "$(PCB_FILE)" || (echo "未找到 $(KICAD_DIR)/*.kicad_pcb" && exit 1)
+	@mkdir -p $(OUT_DIR)
+	kicad-cli pcb export step --subst-models -o $(OUT_DIR)/board.step "$(PCB_FILE)"
+	@echo "[OK] Exported $(OUT_DIR)/board.step"
+
+render: ## 导出 PCB 顶层/底层 SVG 预览图用于人工与 AI 视觉审查
+	@test -n "$(PCB_FILE)" || (echo "未找到 $(KICAD_DIR)/*.kicad_pcb" && exit 1)
+	@mkdir -p $(OUT_DIR)/render
+	kicad-cli pcb export svg --layers "F.Cu,F.SilkS,F.Fab,Edge.Cuts" -o $(OUT_DIR)/render/top.svg "$(PCB_FILE)"
+	kicad-cli pcb export svg --layers "B.Cu,B.SilkS,B.Fab,Edge.Cuts" -o $(OUT_DIR)/render/bottom.svg "$(PCB_FILE)"
+	@echo "[OK] Rendered $(OUT_DIR)/render/{top,bottom}.svg"
+
+clean: ## 清理临时构建输出
+	rm -rf $(OUT_DIR)
