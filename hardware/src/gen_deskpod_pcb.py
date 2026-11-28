@@ -674,7 +674,7 @@ def main() -> None:
             for h, x, y, role in mounting_holes
         ],
         "front_features": {
-            "ips_169_display": {"header_ref": "J5", "header_xy_mm": [7.5, 11.5], "window_center_xy_mm": [29.0, 21.5], "window_wh_mm": [33.0, 28.0]},
+            "ips_169_display": {"header_ref": "J5", "header_xy_mm": [7.5, 11.5], "window_center_xy_mm": [31.5, 25.0], "window_wh_mm": [32.0, 24.5]},
             "ec11_knob": {"ref": "ENC1", "xy_mm": [70.5, 37.0], "shaft_clearance_dia_mm": 8.0, "knob_od_mm": 18.0},
             "mechanical_keys": [
                 {"ref": "K1", "xy_mm": [18.0, 50.0], "cutout_mm": [14.0, 14.0]},

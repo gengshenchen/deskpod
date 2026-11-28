@@ -1,0 +1,32 @@
+{
+  "top_bbox_mm": [
+    88.6,
+    62.6,
+    12.6
+  ],
+  "bottom_bbox_mm": [
+    88.6,
+    62.6,
+    10.6
+  ],
+  "assembled_handheld_mm": [
+    88.6,
+    62.6,
+    23.2
+  ],
+  "pcb_vs_top_interference_mm3": 0,
+  "pcb_vs_bottom_interference_mm3": 0,
+  "top_vs_bottom_interference_mm3": 0,
+  "board_step_solids_checked": 415,
+  "board_step_top_collisions": 0,
+  "board_step_bottom_collisions": 0,
+  "top_volume_cm3": 16.29,
+  "bottom_volume_cm3": 16.23,
+  "stand_bbox_mm": [
+    95.7,
+    64.21,
+    37.3
+  ],
+  "stand_volume_cm3": 57.42,
+  "total_resin_volume_cm3": 89.94
+}
