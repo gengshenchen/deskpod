@@ -23,7 +23,7 @@ fetch-all-parts: ## 按 spec/bom-plan.md 批量拉取/还原全部 29 颗立创�
 	~/work/hardware/scripts/lceda2kicad --full --overwrite --project-relative --output $(LIB_DIR)/lcsc.kicad_sym --lcsc_id \
 		C2913202 C78988 C725790 C408335 C7519 C7461849 C15127 C8678 C165948 C160404 \
 		C295747 C2976072 C2286 C72043 C318884 C431540 C255515 C5184526 \
-		C23186 C4190 C21190 C23162 C25803 C31850 C25804 C14663 C57112 C15850 C45783
+		C23186 C4190 C21190 C23162 C25803 C31850 C25804 C14663 C57112 C15850 C45783 C1653 C8545
 	@sed -i 's|\$${KIPRJMOD}/hardware/libs/|\$${KIPRJMOD}/../libs/|g' $(LIB_DIR)/lcsc.pretty/*.kicad_mod
 
 sync-pins: ## 从 spec/pins.yaml 校验并同步生成 firmware/include/deskpod_pins.h

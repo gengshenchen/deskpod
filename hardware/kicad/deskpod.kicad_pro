@@ -1,0 +1,126 @@
+{
+  "board": {
+    "design_settings": {
+      "rules": {
+        "min_clearance": 0.15,
+        "min_copper_edge_clearance": 0.3,
+        "min_hole_clearance": 0.25,
+        "min_track_width": 0.15,
+        "min_via_annular_width": 0.125,
+        "min_via_diameter": 0.5,
+        "min_silk_clearance": 0.1,
+        "min_text_height": 0.8,
+        "min_text_thickness": 0.15
+      },
+      "track_widths": [
+        0.0,
+        0.15,
+        0.2,
+        0.3,
+        0.5,
+        0.8
+      ],
+      "via_dimensions": [
+        {
+          "diameter": 0.0,
+          "drill": 0.0
+        },
+        {
+          "diameter": 0.6,
+          "drill": 0.3
+        },
+        {
+          "diameter": 0.5,
+          "drill": 0.3
+        }
+      ]
+    }
+  },
+  "meta": {
+    "filename": "deskpod.kicad_pro",
+    "version": 3
+  },
+  "net_settings": {
+    "classes": [
+      {
+        "clearance": 0.15,
+        "name": "Default",
+        "track_width": 0.2,
+        "via_diameter": 0.6,
+        "via_drill": 0.3
+      },
+      {
+        "clearance": 0.2,
+        "name": "Power",
+        "track_width": 0.5,
+        "via_diameter": 0.6,
+        "via_drill": 0.3
+      },
+      {
+        "clearance": 0.15,
+        "diff_pair_gap": 0.15,
+        "diff_pair_width": 0.2,
+        "name": "USB_DIFF",
+        "track_width": 0.2,
+        "via_diameter": 0.5,
+        "via_drill": 0.3
+      }
+    ],
+    "netclass_assignments": {
+      "3V3_EXT": [
+        "Power"
+      ],
+      "3V3_SYS": [
+        "Power"
+      ],
+      "GND": [
+        "Power"
+      ],
+      "VBUS_5V": [
+        "Power"
+      ],
+      "VSYS_LED": [
+        "Power"
+      ],
+      "V_BAT": [
+        "Power"
+      ],
+      "V_SYS": [
+        "Power"
+      ],
+      "V_SYS_SW": [
+        "Power"
+      ],
+      "USB_DM": [
+        "USB_DIFF"
+      ],
+      "USB_DP": [
+        "USB_DIFF"
+      ]
+    }
+  },
+  "schematic": {
+    "drawing": {
+      "default_line_thickness": 6.0,
+      "default_text_size": 50.0
+    }
+  },
+  "sheets": [
+    [
+      "0299db8f-db08-59cf-9bd7-0f2b1a4ded6a",
+      "Root"
+    ],
+    [
+      "06bcb276-8f32-5946-9dc1-b1423747af1e",
+      "01 Power & Battery"
+    ],
+    [
+      "534e04cc-0574-55c5-889e-bb1db2f593d3",
+      "02 ESP32-S3 Core"
+    ],
+    [
+      "d7a192b6-daab-5b63-960d-cc0cc43221d2",
+      "03 Peripherals & Bus"
+    ]
+  ]
+}

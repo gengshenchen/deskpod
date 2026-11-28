@@ -42,6 +42,10 @@ power_rails:
     voltage_v: 3.33
     max_current_ma: 1000
     switch: "AO3401A (Q2), 由 GPIO21 (EXT_PWR_EN_N) 低电平使能，默认关断"
+  - name: "VSYS_LED"
+    voltage_v: 4.2
+    range_v: [3.3, 4.65]
+    switch: "AO3401A (Q4) + 2N7002 (Q5), 联动 3V3_EXT 自动开关，专供 WS2812C-2020 (3.7-5.3V 额定区间)"
 
 buses:
   i2c0:
@@ -96,17 +100,17 @@ pins:
 
   - gpio: 1
     macro: "PIN_BAT_ADC"
-    net: "BAT_ADC"
+    net: "VSYS_ADC"
     direction: "ANALOG_IN"
     subsystem: "power"
-    notes: "ADC1_CH0（与 Wi-Fi 无冲突）；V_BAT 经 100k/100k 分压 + 100nF 滤波"
+    notes: "ADC1_CH0（与 Wi-Fi 无冲突）；V_SYS_SW（物理开关后）经 100k/100k 分压 + 100nF 滤波，关机 0uA 漏电"
 
   - gpio: 2
-    macro: "PIN_USB_DET"
-    net: "USB_VBUS_DET"
-    direction: "INPUT"
+    macro: "PIN_USB_DET_N"
+    net: "USB_DET_N"
+    direction: "INPUT_PULLUP"
     subsystem: "power"
-    notes: "ADC1_CH1；VBUS_5V 经 100k/100k 分压，高电平表示已插 USB"
+    notes: "经 2N7002 开漏反相隔离：LOW=已插 USB-C，HIGH=纯电池供电（关机 0V 防倒灌）"
 
   - gpio: 3
     macro: "PIN_I2S_DIN"

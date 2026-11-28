@@ -7,8 +7,8 @@
 
 // --- GPIO Pin Definitions ---
 #define PIN_BTN_BOOT         0   // BTN_BOOT: Strapping 引脚：按住上电进入 USB 烧录模式
-#define PIN_BAT_ADC          1   // BAT_ADC: ADC1_CH0（与 Wi-Fi 无冲突）；V_BAT 经 100k/100k 分压 + 100nF 滤波
-#define PIN_USB_DET          2   // USB_VBUS_DET: ADC1_CH1；VBUS_5V 经 100k/100k 分压，高电平表示已插 USB
+#define PIN_BAT_ADC          1   // VSYS_ADC: ADC1_CH0（与 Wi-Fi 无冲突）；V_SYS_SW（物理开关后）经 100k/100k 分压 + 100nF 滤波，关机 0uA 漏电
+#define PIN_USB_DET_N        2   // USB_DET_N: 经 2N7002 开漏反相隔离：LOW=已插 USB-C，HIGH=纯电池供电（关机 0V 防倒灌）
 #define PIN_I2S_DIN          3   // I2S_DIN: 背面扩展槽 I2S 麦克风数据输入（3V3_EXT 上电前断电，避免影响上电）
 #define PIN_KEY_1            4   // KEY1: 正面机械键 #1（左），低电平有效
 #define PIN_KEY_2            5   // KEY2: 正面机械键 #2（中），低电平有效
@@ -67,7 +67,7 @@ _Static_assert(PIN_RGB_DATA != 35, "PIN_RGB_DATA conflicts with reserved GPIO35"
 _Static_assert(PIN_SPI_MISO != 35, "PIN_SPI_MISO conflicts with reserved GPIO35");
 _Static_assert(PIN_SPI_MOSI != 35, "PIN_SPI_MOSI conflicts with reserved GPIO35");
 _Static_assert(PIN_SPI_SCK != 35, "PIN_SPI_SCK conflicts with reserved GPIO35");
-_Static_assert(PIN_USB_DET != 35, "PIN_USB_DET conflicts with reserved GPIO35");
+_Static_assert(PIN_USB_DET_N != 35, "PIN_USB_DET_N conflicts with reserved GPIO35");
 _Static_assert(PIN_USB_DM != 35, "PIN_USB_DM conflicts with reserved GPIO35");
 _Static_assert(PIN_USB_DP != 35, "PIN_USB_DP conflicts with reserved GPIO35");
 _Static_assert(PIN_BAT_ADC != 36, "PIN_BAT_ADC conflicts with reserved GPIO36");
@@ -96,7 +96,7 @@ _Static_assert(PIN_RGB_DATA != 36, "PIN_RGB_DATA conflicts with reserved GPIO36"
 _Static_assert(PIN_SPI_MISO != 36, "PIN_SPI_MISO conflicts with reserved GPIO36");
 _Static_assert(PIN_SPI_MOSI != 36, "PIN_SPI_MOSI conflicts with reserved GPIO36");
 _Static_assert(PIN_SPI_SCK != 36, "PIN_SPI_SCK conflicts with reserved GPIO36");
-_Static_assert(PIN_USB_DET != 36, "PIN_USB_DET conflicts with reserved GPIO36");
+_Static_assert(PIN_USB_DET_N != 36, "PIN_USB_DET_N conflicts with reserved GPIO36");
 _Static_assert(PIN_USB_DM != 36, "PIN_USB_DM conflicts with reserved GPIO36");
 _Static_assert(PIN_USB_DP != 36, "PIN_USB_DP conflicts with reserved GPIO36");
 _Static_assert(PIN_BAT_ADC != 37, "PIN_BAT_ADC conflicts with reserved GPIO37");
@@ -125,7 +125,7 @@ _Static_assert(PIN_RGB_DATA != 37, "PIN_RGB_DATA conflicts with reserved GPIO37"
 _Static_assert(PIN_SPI_MISO != 37, "PIN_SPI_MISO conflicts with reserved GPIO37");
 _Static_assert(PIN_SPI_MOSI != 37, "PIN_SPI_MOSI conflicts with reserved GPIO37");
 _Static_assert(PIN_SPI_SCK != 37, "PIN_SPI_SCK conflicts with reserved GPIO37");
-_Static_assert(PIN_USB_DET != 37, "PIN_USB_DET conflicts with reserved GPIO37");
+_Static_assert(PIN_USB_DET_N != 37, "PIN_USB_DET_N conflicts with reserved GPIO37");
 _Static_assert(PIN_USB_DM != 37, "PIN_USB_DM conflicts with reserved GPIO37");
 _Static_assert(PIN_USB_DP != 37, "PIN_USB_DP conflicts with reserved GPIO37");
 _Static_assert(PIN_BAT_ADC != 45, "PIN_BAT_ADC conflicts with reserved GPIO45");
@@ -154,7 +154,7 @@ _Static_assert(PIN_RGB_DATA != 45, "PIN_RGB_DATA conflicts with reserved GPIO45"
 _Static_assert(PIN_SPI_MISO != 45, "PIN_SPI_MISO conflicts with reserved GPIO45");
 _Static_assert(PIN_SPI_MOSI != 45, "PIN_SPI_MOSI conflicts with reserved GPIO45");
 _Static_assert(PIN_SPI_SCK != 45, "PIN_SPI_SCK conflicts with reserved GPIO45");
-_Static_assert(PIN_USB_DET != 45, "PIN_USB_DET conflicts with reserved GPIO45");
+_Static_assert(PIN_USB_DET_N != 45, "PIN_USB_DET_N conflicts with reserved GPIO45");
 _Static_assert(PIN_USB_DM != 45, "PIN_USB_DM conflicts with reserved GPIO45");
 _Static_assert(PIN_USB_DP != 45, "PIN_USB_DP conflicts with reserved GPIO45");
 _Static_assert(PIN_BAT_ADC != 46, "PIN_BAT_ADC conflicts with reserved GPIO46");
@@ -183,6 +183,6 @@ _Static_assert(PIN_RGB_DATA != 46, "PIN_RGB_DATA conflicts with reserved GPIO46"
 _Static_assert(PIN_SPI_MISO != 46, "PIN_SPI_MISO conflicts with reserved GPIO46");
 _Static_assert(PIN_SPI_MOSI != 46, "PIN_SPI_MOSI conflicts with reserved GPIO46");
 _Static_assert(PIN_SPI_SCK != 46, "PIN_SPI_SCK conflicts with reserved GPIO46");
-_Static_assert(PIN_USB_DET != 46, "PIN_USB_DET conflicts with reserved GPIO46");
+_Static_assert(PIN_USB_DET_N != 46, "PIN_USB_DET_N conflicts with reserved GPIO46");
 _Static_assert(PIN_USB_DM != 46, "PIN_USB_DM conflicts with reserved GPIO46");
 _Static_assert(PIN_USB_DP != 46, "PIN_USB_DP conflicts with reserved GPIO46");
