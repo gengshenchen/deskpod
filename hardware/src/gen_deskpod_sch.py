@@ -887,7 +887,7 @@ def main() -> None:
         "board": {
             "design_settings": {
                 "rules": {
-                    "min_clearance": 0.15,
+                    "min_clearance": 0.1,
                     "min_copper_edge_clearance": 0.3,
                     "min_hole_clearance": 0.25,
                     "min_track_width": 0.15,
@@ -908,9 +908,9 @@ def main() -> None:
         "meta": {"filename": "deskpod.kicad_pro", "version": 3},
         "net_settings": {
             "classes": [
-                {"clearance": 0.15, "name": "Default", "track_width": 0.2, "via_diameter": 0.6, "via_drill": 0.3},
-                {"clearance": 0.2, "name": "Power", "track_width": 0.5, "via_diameter": 0.6, "via_drill": 0.3},
-                {"clearance": 0.15, "diff_pair_gap": 0.15, "diff_pair_width": 0.2, "name": "USB_DIFF", "track_width": 0.2, "via_diameter": 0.5, "via_drill": 0.3},
+                {"clearance": 0.12, "name": "Default", "track_width": 0.2, "via_diameter": 0.6, "via_drill": 0.3},
+                {"clearance": 0.095, "name": "Power", "track_width": 0.5, "via_diameter": 0.6, "via_drill": 0.3},
+                {"clearance": 0.12, "diff_pair_gap": 0.15, "diff_pair_width": 0.2, "name": "USB_DIFF", "track_width": 0.2, "via_diameter": 0.6, "via_drill": 0.3},
             ],
             "netclass_assignments": {
                 "3V3_EXT": ["Power"], "3V3_SYS": ["Power"], "GND": ["Power"],

@@ -1,0 +1,230 @@
+{
+  "board": {
+    "width_mm": 84.0,
+    "height_mm": 58.0,
+    "thickness_mm": 1.6,
+    "corner_radius_mm": 2.5,
+    "origin": "top_left_front_view",
+    "jlcpcb_aux_origin_mm": [
+      0.0,
+      58.0
+    ]
+  },
+  "mounting_holes_m2_5": [
+    {
+      "ref": "H1",
+      "x_mm": 4.5,
+      "y_mm": 4.5,
+      "drill_mm": 2.7,
+      "role": "corner_tl"
+    },
+    {
+      "ref": "H2",
+      "x_mm": 79.5,
+      "y_mm": 4.5,
+      "drill_mm": 2.7,
+      "role": "corner_tr"
+    },
+    {
+      "ref": "H3",
+      "x_mm": 79.5,
+      "y_mm": 53.5,
+      "drill_mm": 2.7,
+      "role": "corner_br"
+    },
+    {
+      "ref": "H4",
+      "x_mm": 4.5,
+      "y_mm": 53.5,
+      "drill_mm": 2.7,
+      "role": "corner_bl"
+    },
+    {
+      "ref": "H5",
+      "x_mm": 11.0,
+      "y_mm": 35.0,
+      "drill_mm": 2.7,
+      "role": "backpack_left"
+    },
+    {
+      "ref": "H6",
+      "x_mm": 55.0,
+      "y_mm": 35.0,
+      "drill_mm": 2.7,
+      "role": "backpack_right"
+    }
+  ],
+  "front_features": {
+    "ips_169_display": {
+      "header_ref": "J5",
+      "header_xy_mm": [
+        7.5,
+        11.5
+      ],
+      "window_center_xy_mm": [
+        29.0,
+        21.5
+      ],
+      "window_wh_mm": [
+        33.0,
+        28.0
+      ]
+    },
+    "ec11_knob": {
+      "ref": "ENC1",
+      "xy_mm": [
+        70.5,
+        37.0
+      ],
+      "shaft_clearance_dia_mm": 8.0,
+      "knob_od_mm": 18.0
+    },
+    "mechanical_keys": [
+      {
+        "ref": "K1",
+        "xy_mm": [
+          18.0,
+          50.0
+        ],
+        "cutout_mm": [
+          14.0,
+          14.0
+        ]
+      },
+      {
+        "ref": "K2",
+        "xy_mm": [
+          37.05,
+          50.0
+        ],
+        "cutout_mm": [
+          14.0,
+          14.0
+        ]
+      },
+      {
+        "ref": "K3",
+        "xy_mm": [
+          56.1,
+          50.0
+        ],
+        "cutout_mm": [
+          14.0,
+          14.0
+        ]
+      }
+    ],
+    "rgb_led_bar": {
+      "refs": [
+        "LED1",
+        "LED2",
+        "LED3"
+      ],
+      "y_mm": 8.2,
+      "xs_mm": [
+        20.5,
+        31.5,
+        42.5
+      ]
+    }
+  },
+  "rear_edge_ports_y0": {
+    "usb_c": {
+      "ref": "J1",
+      "x_mm": 14.5,
+      "plug_cutout_wh_mm": [
+        12.5,
+        7.5
+      ]
+    },
+    "power_switch": {
+      "ref": "SW1",
+      "x_mm": 26.5,
+      "slot_wh_mm": [
+        7.5,
+        3.5
+      ]
+    },
+    "qwiic_1": {
+      "ref": "J2",
+      "x_mm": 37.0,
+      "cutout_wh_mm": [
+        7.0,
+        4.5
+      ]
+    },
+    "qwiic_2": {
+      "ref": "J3",
+      "x_mm": 47.0,
+      "cutout_wh_mm": [
+        7.0,
+        4.5
+      ]
+    }
+  },
+  "rear_face_buttons_bcu": {
+    "rst": {
+      "ref": "SW2",
+      "xy_mm": [
+        5.5,
+        38.5
+      ],
+      "pinhole_dia_mm": 2.2
+    },
+    "boot": {
+      "ref": "SW3",
+      "xy_mm": [
+        5.5,
+        46.8
+      ],
+      "pinhole_dia_mm": 2.2
+    }
+  },
+  "battery_connector_bcu": {
+    "ref": "J4",
+    "xy_mm": [
+      17.5,
+      25.0
+    ],
+    "mating_direction": "+Y",
+    "clear_plug_bay_xy_mm": [
+      [
+        14.0,
+        29.4
+      ],
+      [
+        22.0,
+        46.5
+      ]
+    ]
+  },
+  "rear_backpack_interface": {
+    "header_ref": "J6",
+    "header_xy_mm": [
+      33.0,
+      35.0
+    ],
+    "m2_5_mount_holes_xy_mm": [
+      [
+        11.0,
+        35.0
+      ],
+      [
+        55.0,
+        35.0
+      ]
+    ],
+    "mount_pitch_mm": 44.0
+  },
+  "thermal_sensor_vent": {
+    "ref": "U5",
+    "xy_mm": [
+      76.5,
+      50.5
+    ],
+    "vent_grille_wh_mm": [
+      10.0,
+      8.0
+    ]
+  }
+}

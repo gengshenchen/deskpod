@@ -16,6 +16,7 @@ hardware/libs/*.3dshapes/*.step
 
 # Build / CI temporary outputs (keep curated archives under releases/)
 build/
+logs/
 hardware/kicad/build/
 hardware/kicad/erc-report.json
 hardware/kicad/drc-report.json
