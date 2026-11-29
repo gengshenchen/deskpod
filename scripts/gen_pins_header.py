@@ -67,9 +67,14 @@ def main() -> int:
 
     lines.append("")
     lines.append("// --- Compile-Time Safety Guardrails (ESP32-S3-WROOM-1-N16R8) ---")
+    lines.append("#ifdef __cplusplus")
+    lines.append("#define DESKPOD_STATIC_ASSERT static_assert")
+    lines.append("#else")
+    lines.append("#define DESKPOD_STATIC_ASSERT _Static_assert")
+    lines.append("#endif")
     for rgpio in sorted(reserved):
         for macro in sorted(seen_macros):
-            lines.append(f"_Static_assert({macro} != {rgpio}, \"{macro} conflicts with reserved GPIO{rgpio}\");")
+            lines.append(f"DESKPOD_STATIC_ASSERT({macro} != {rgpio}, \"{macro} conflicts with reserved GPIO{rgpio}\");")
     lines.append("")
 
     out_h.parent.mkdir(parents=True, exist_ok=True)

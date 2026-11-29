@@ -7,7 +7,7 @@ OUT_DIR   := build
 SCH_FILE  := $(firstword $(wildcard $(KICAD_DIR)/*.kicad_sch))
 PCB_FILE  := $(firstword $(wildcard $(KICAD_DIR)/*.kicad_pcb))
 
-.PHONY: help fetch-part fetch-all-parts sync-pins erc drc check step render release enclosure clean
+.PHONY: help fetch-part fetch-all-parts sync-pins erc drc check step render release enclosure fw-test fw-build fw-flash fw-monitor clean
 
 help: ## 显示可用硬件 CI 命令
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -61,6 +61,18 @@ release: check ## 导出嘉立创 4 层生产制造包 (Gerber + Drill + BOM + C
 
 enclosure: ## 运行参数化 build123d 外壳脚本并导出三维猴 STEP/STL 及渲染图
 	.venv/bin/python mechanics/enclosure.py
+
+fw-test: sync-pins ## 在本机 Linux 原生运行固件核心算法单元测试 (SHT40 CRC / 电池曲线 / EC11 解码)
+	~/.local/bin/pio test -d firmware -e native
+
+fw-build: sync-pins ## 编译 ESP32-S3-WROOM-1-N16R8 实机固件 (.bin)
+	~/.local/bin/pio run -d firmware -e deskpod_v0_1
+
+fw-flash: sync-pins ## 通过原生 USB-C 烧录固件到 DeskPod
+	~/.local/bin/pio run -d firmware -e deskpod_v0_1 -t upload
+
+fw-monitor: ## 打开 115200 USB-CDC 串口监视器进行 Bring-up 自检
+	~/.local/bin/pio device monitor -d firmware -b 115200
 
 clean: ## 清理临时构建输出
 	rm -rf $(OUT_DIR)

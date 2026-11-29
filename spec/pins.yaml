@@ -250,7 +250,7 @@ pins:
     net: "RGB_DATA"
     direction: "OUTPUT"
     subsystem: "led"
-    notes: "3 颗 WS2812C-2020 级联数据线（供电接 3V3_EXT）"
+    notes: "3 颗 WS2812C-2020 级联数据线（供电接 VSYS_LED，随 3V3_EXT 自动联动开关）"
 
   - gpio: 39
     macro: "PIN_EXP_SPI_CS"
