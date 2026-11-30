@@ -7,7 +7,7 @@ OUT_DIR   := build
 SCH_FILE  := $(firstword $(wildcard $(KICAD_DIR)/*.kicad_sch))
 PCB_FILE  := $(firstword $(wildcard $(KICAD_DIR)/*.kicad_pcb))
 
-.PHONY: help fetch-part fetch-all-parts sync-pins erc drc check step render release enclosure fw-test fw-build fw-flash fw-hwtest-build fw-hwtest-flash fw-monitor rs-test rs-check rs-sim rs-render clean
+.PHONY: help fetch-part fetch-all-parts sync-pins erc drc check step render release enclosure fw-test fw-build fw-flash fw-hwtest-build fw-hwtest-flash fw-monitor rs-test rs-check rs-sim rs-render rs-esp-build rs-esp-flash clean
 
 help: ## 显示可用硬件 CI 命令
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -91,6 +91,14 @@ rs-sim: sync-pins ## 启动 Linux 桌面交互模拟器 + 本地 Web 配置门�
 
 rs-render: sync-pins ## 离线导出全部 6 个页面的 1:1 像素渲染图到 build/ui-preview/
 	cargo run --manifest-path firmware-rs/Cargo.toml -p deskpod-sim -- --render-all build/ui-preview
+
+rs-esp-build: sync-pins ## 编译 ESP32-S3-N16R8 真机 Rust 正式固件 (esp-idf-svc + TinyUSB)
+	@test -f "$(HOME)/export-esp.sh" || (echo "请先运行 espup install --targets esp32s3 --std" && exit 1)
+	source "$(HOME)/export-esp.sh" && cd firmware-rs/deskpod-esp32 && cargo build --release
+
+rs-esp-flash: sync-pins ## 通过原生 USB-C 烧录 Rust 正式固件到 DeskPod 并打开监控串口
+	@test -f "$(HOME)/export-esp.sh" || (echo "请先运行 espup install --targets esp32s3 --std" && exit 1)
+	source "$(HOME)/export-esp.sh" && cd firmware-rs/deskpod-esp32 && cargo run --release
 
 clean: ## 清理临时构建输出
 	rm -rf $(OUT_DIR)

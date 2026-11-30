@@ -1,0 +1,6 @@
+[flash]
+mode = "qio"
+size = "16mb"
+frequency = "80mhz"
+
+partition_table = "partitions.csv"

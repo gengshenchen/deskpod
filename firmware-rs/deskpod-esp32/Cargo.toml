@@ -1,0 +1,43 @@
+[package]
+name = "deskpod-esp32"
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+resolver = "2"
+
+[[bin]]
+name = "deskpod-esp32"
+harness = false
+
+[profile.release]
+opt-level = 2
+
+[profile.dev]
+debug = true
+opt-level = 1
+
+[features]
+default = []
+
+[dependencies]
+deskpod-core = { path = "../deskpod-core" }
+deskpod-ui = { path = "../deskpod-ui" }
+embedded-graphics = "0.8"
+embedded-svc = "0.29"
+esp-idf-svc = { version = "0.54", features = ["binstart"] }
+log = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+anyhow = "1"
+
+[build-dependencies]
+embuild = "0.33"
+flate2 = "1"
+
+[package.metadata.esp-idf-sys]
+esp_idf_version = "v5.3.2"
+
+[[package.metadata.esp-idf-sys.extra_components]]
+component_dirs = ["components/deskpod_usb"]
+bindings_header = "components/deskpod_usb/include/deskpod_usb.h"
+bindings_module = "deskpod_usb"
