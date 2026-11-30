@@ -1,144 +1,258 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DeskPod V1.0 — Web Console</title>
+<title>DeskPod V1.0 — 本地控制面板</title>
 <style>
-  :root{--bg:#0a0c10;--card:#141820;--hi:#1e2430;--bd:#262e3d;--fg:#f4f6fa;--mut:#7b889c;--org:#ff5a1f;--cyn:#38bdf8;--grn:#22c55e;--red:#ef4444}
-  *{box-sizing:border-box;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-  body{margin:0;background:var(--bg);color:var(--fg);padding:20px;max-width:860px;margin-inline:auto}
-  header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--bd);padding-bottom:14px;margin-bottom:20px}
-  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;letter-spacing:1.5px}
+  :root{--bg:#0a0c10;--card:#141820;--hi:#1e2430;--bd:#262e3d;--fg:#f4f6fa;--mut:#7b889c;--org:#ff5a1f;--cyn:#38bdf8;--grn:#22c55e;--amb:#f59e0b;--red:#ef4444}
+  *{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",ui-monospace,Menlo,Consolas,sans-serif}
+  body{margin:0;background:var(--bg);color:var(--fg);padding:20px 16px 40px;max-width:940px;margin-inline:auto}
+  header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--bd);padding-bottom:14px;margin-bottom:18px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;letter-spacing:1px}
   .dot{width:10px;height:10px;border-radius:2px;background:var(--org)}
-  .pill{font-size:12px;padding:4px 10px;border-radius:99px;border:1px solid var(--bd);background:var(--card);color:var(--cyn)}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:16px}
+  .pill{font-family:ui-monospace,Menlo,monospace;font-size:12px;padding:5px 11px;border-radius:99px;border:1px solid var(--bd);background:var(--card);color:var(--cyn)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(390px,1fr));gap:16px}
   .card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:16px}
-  .card h2{margin:0 0 12px;font-size:13px;letter-spacing:1px;color:var(--org);text-transform:uppercase;display:flex;justify-content:space-between}
-  label{display:block;font-size:11px;color:var(--mut);margin:8px 0 4px;text-transform:uppercase}
+  .card.wide{grid-column:1 / -1}
+  .card h2{margin:0 0 12px;font-size:13px;letter-spacing:.8px;color:var(--org);display:flex;justify-content:space-between;align-items:center}
+  .card h2 span{color:var(--mut);font-weight:500;font-size:11px;font-family:ui-monospace,Menlo,monospace}
+  label{display:block;font-size:11px;color:var(--mut);margin:9px 0 4px}
   input,select{width:100%;padding:8px 10px;border-radius:6px;border:1px solid var(--bd);background:var(--bg);color:var(--fg);font-size:13px}
+  input[type=color]{padding:2px 4px;height:36px;cursor:pointer}
   input:focus,select:focus{outline:none;border-color:var(--org)}
   .row{display:flex;gap:8px;align-items:center}
   .row>*{flex:1}
-  button{background:var(--org);color:#fff;border:none;border-radius:6px;padding:9px 14px;font-weight:700;font-size:12px;letter-spacing:.8px;cursor:pointer;text-transform:uppercase}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .chip{background:var(--bg);border:1px solid var(--bd);color:var(--fg);padding:4px 9px;border-radius:99px;font-size:11px;cursor:pointer}
+  .chip:hover{border-color:var(--org);color:var(--org)}
+  button{background:var(--org);color:#fff;border:none;border-radius:6px;padding:8px 14px;font-weight:600;font-size:12px;cursor:pointer}
+  button:hover{filter:brightness(1.08)}
   button.sec{background:var(--hi);border:1px solid var(--bd);color:var(--fg)}
-  button.danger{background:#2d1619;border:1px solid var(--red);color:var(--red);padding:5px 9px}
-  .list{display:flex;flex-direction:column;gap:8px;margin-top:8px}
-  .item{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:var(--bg);border:1px solid var(--bd);border-radius:6px;font-size:12px}
+  button.sm{padding:4px 8px;font-size:11px}
+  button.danger{background:#2d1619;border:1px solid var(--red);color:var(--red)}
+  .list{display:flex;flex-direction:column;gap:7px;margin-top:8px}
+  .item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;background:var(--bg);border:1px solid var(--bd);border-radius:6px;font-size:12px}
   .item.active{border-color:var(--org)}
-  .checks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
-  .chk{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--fg);background:var(--bg);padding:8px;border:1px solid var(--bd);border-radius:6px}
+  .meta{color:var(--mut);font-family:ui-monospace,Menlo,monospace;font-size:11px}
+  .checks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+  .chk{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--fg);background:var(--bg);padding:8px 10px;border:1px solid var(--bd);border-radius:6px;margin:0;cursor:pointer}
   .chk input{width:auto;margin:0}
-  .toast{position:fixed;right:20px;bottom:20px;background:var(--card);border:1px solid var(--grn);color:var(--grn);padding:10px 16px;border-radius:8px;font-size:12px;display:none}
-  .actions{margin-top:20px;display:flex;gap:12px;justify-content:flex-end}
+  .krow{background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:10px;margin-top:8px}
+  .khead{display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-bottom:6px;color:var(--cyn);font-family:ui-monospace,Menlo,monospace}
+  pre.curl{margin:10px 0 0;padding:10px;border-radius:6px;background:var(--bg);border:1px solid var(--bd);color:var(--cyn);font-family:ui-monospace,Menlo,monospace;font-size:11px;overflow-x:auto;white-space:pre-wrap;word-break:break-all}
+  .actions{margin-top:18px;display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;padding-top:14px;border-top:1px solid var(--bd)}
+  .toast{position:fixed;right:20px;bottom:20px;background:var(--card);border:1px solid var(--grn);color:var(--grn);padding:10px 16px;border-radius:8px;font-size:12px;display:none;z-index:99}
+  .hint{font-size:11px;color:var(--mut);margin-top:4px}
 </style>
 </head>
 <body>
 <header>
-  <div class="brand"><span class="dot"></span>DESKPOD V1.0 <span style="color:var(--mut);font-size:12px">LOCAL CONSOLE</span></div>
-  <div class="pill" id="statPill">CONNECTING...</div>
+  <div class="brand"><span class="dot"></span>DESKPOD V1.0 <span class="meta">本地配置面板</span></div>
+  <div class="pill" id="statPill">连接中...</div>
 </header>
 
 <div class="grid">
+  <!-- 1. 网络、显示与灯效 -->
   <section class="card">
-    <h2>1. Weather Cities <span>Open-Meteo</span></h2>
-    <div class="list" id="cityList"></div>
-    <label>Search & Add City (Online Geocoding or Manual)</label>
+    <h2>① 网络、显示与灯效 <span>Flash NVS</span></h2>
     <div class="row">
-      <input id="citySearch" placeholder="e.g. Fuzhou / Tokyo / 福州">
-      <button class="sec" style="flex:0 0 auto" onclick="searchCity()">Search</button>
+      <div><label>Wi-Fi 名称 (SSID)</label><input id="wifiSsid" placeholder="Studio-5G"></div>
+      <div><label>Wi-Fi 密码（脱敏保护）</label><input id="wifiPass" type="password" placeholder="输入新密码"></div>
+    </div>
+    <div class="row">
+      <div><label>局域网域名 (.local)</label><input id="hostname" placeholder="deskpod"></div>
+      <div><label>时区</label>
+        <select id="tzOffset">
+          <option value="480">UTC+8 中国标准时间</option>
+          <option value="540">UTC+9 东京 / 首尔</option>
+          <option value="0">UTC+0 伦敦</option>
+          <option value="-300">UTC-5 纽约</option>
+          <option value="-480">UTC-8 旧金山</option>
+        </select>
+      </div>
+    </div>
+    <div class="row">
+      <div><label>插电亮度 (%)</label><input id="blUsb" type="number" min="10" max="100"></div>
+      <div><label>电池亮度 (%)</label><input id="blBat" type="number" min="10" max="100"></div>
+      <div><label>自动息屏 (分钟)</label><input id="sleepMin" type="number" min="1" max="120"></div>
+    </div>
+    <div class="row">
+      <div><label>顶部 RGB 灯带模式</label>
+        <select id="rgbMode" onchange="toggleRgbPicker()">
+          <option value="auto">AUTO（随场景/温湿度自动变化）</option>
+          <option value="solid">SOLID（固定纯色）</option>
+          <option value="off">OFF（关闭灯带）</option>
+        </select>
+      </div>
+      <div id="rgbColorWrap" style="flex:0.6">
+        <label>纯色颜色</label>
+        <input id="rgbSolid" type="color" value="#ff5a1f">
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 页面裁剪与番茄钟 -->
+  <section class="card">
+    <h2>② 页面裁剪与番茄钟 <span>EC11 轮播</span></h2>
+    <label>启用页面（取消勾选后，短按旋钮将自动跳过）</label>
+    <div class="checks">
+      <label class="chk"><input type="checkbox" id="pgHost"> HOST/AI 通知看板</label>
+      <label class="chk"><input type="checkbox" id="pgFocus"> FOCUS 物理番茄钟</label>
+      <label class="chk"><input type="checkbox" id="pgDeck"> DECK USB 控制台</label>
+      <label class="chk"><input type="checkbox" id="pgInfo"> INFO 天气/金融</label>
+    </div>
+    <div class="hint">注：DESK 主页与 SYS 设置页始终保留。</div>
+    <div class="row" style="margin-top:8px">
+      <div><label>番茄钟默认专注 (分钟)</label><input id="focusWork" type="number" min="5" max="90"></div>
+      <div><label>番茄钟默认休息 (分钟)</label><input id="focusBreak" type="number" min="1" max="30"></div>
+    </div>
+    <label style="margin-top:14px">INFO 金融 / 汇率自选标的（最多 3 项）</label>
+    <div class="row" id="marketRow"></div>
+    <div class="hint">由 ESP32-S3 独立连 Wi-Fi 定时拉取，无需电脑常驻软件。</div>
+  </section>
+
+  <!-- 3. 天气城市管理 -->
+  <section class="card">
+    <h2>③ 天气城市列表 <span>Open-Meteo 免费</span></h2>
+    <div class="hint" style="margin-top:-6px">顺序即主页拧 EC11 旋钮切换顺序（支持 ↑ / ↓ 排序）</div>
+    <div class="list" id="cityList"></div>
+    <label>在线搜索添加全球城市（输入中文或英文名）</label>
+    <div class="row">
+      <input id="citySearch" placeholder="例如：福州 / 杭州 / Tokyo">
+      <button class="sec" style="flex:0 0 auto" onclick="searchCity()">搜索</button>
     </div>
     <div class="list" id="searchResults"></div>
-    <div class="row" style="margin-top:8px">
-      <input id="mName" placeholder="NAME (e.g. BEIJING)">
-      <input id="mLat" placeholder="LAT" type="number" step="0.0001">
-      <input id="mLon" placeholder="LON" type="number" step="0.0001">
-      <button class="sec" style="flex:0 0 auto" onclick="addManualCity()">Add</button>
+    <div class="chips" id="quickCities"></div>
+    <label>离线手动添加（热点配网无外网时使用）</label>
+    <div class="row">
+      <input id="mName" placeholder="英文名如 BEIJING">
+      <input id="mLat" placeholder="纬度" type="number" step="0.0001">
+      <input id="mLon" placeholder="经度" type="number" step="0.0001">
+      <button class="sec" style="flex:0 0 auto" onclick="addManualCity()">添加</button>
     </div>
   </section>
 
+  <!-- 4. DECK USB HID 宏按键与旋钮 -->
   <section class="card">
-    <h2>2. Wi-Fi & Display <span>Flash NVS</span></h2>
+    <h2>④ DECK 宏按键与旋钮 <span id="deckBadge">Profile #1</span></h2>
     <div class="row">
-      <div><label>Wi-Fi SSID</label><input id="wifiSsid" placeholder="Studio-5G"></div>
-      <div><label>Wi-Fi Password</label><input id="wifiPass" type="password" placeholder="••••••••"></div>
-    </div>
-    <div class="row">
-      <div><label>mDNS Hostname</label><input id="hostname" placeholder="deskpod"></div>
-      <div><label>RGB Bar Mode</label>
-        <select id="rgbMode"><option value="auto">AUTO (Smart)</option><option value="solid">SOLID</option><option value="off">OFF</option></select>
+      <div>
+        <label>当前编辑的预设组（真机长按 K3 切换）</label>
+        <select id="deckProf" onchange="renderDeckEditor()"></select>
+      </div>
+      <div>
+        <label>EC11 旋钮左右旋转功能</label>
+        <select id="knobMode" onchange="updateDeckKnob()">
+          <option value="volume">VOLUME（系统音量 -/+）</option>
+          <option value="scroll">SCROLL（代码/网页上下滚轮）</option>
+          <option value="zoom">ZOOM（Ctrl + 滚轮缩放）</option>
+          <option value="seek">SEEK（音视频 ← / → 快进退）</option>
+          <option value="tabs">TABS（切换浏览器/IDE 标签）</option>
+          <option value="disabled">OFF（关闭旋钮 HID）</option>
+        </select>
       </div>
     </div>
-    <div class="row">
-      <div><label>USB Brightness (%)</label><input id="blUsb" type="number" min="10" max="100"></div>
-      <div><label>Battery Brightness (%)</label><input id="blBat" type="number" min="10" max="100"></div>
-      <div><label>Auto Sleep (min)</label><input id="sleepMin" type="number" min="1" max="120"></div>
-    </div>
-    <label>Enabled Pages (Short-Press EC11 Cycle)</label>
-    <div class="checks">
-      <label class="chk"><input type="checkbox" id="pgHost"> HOST / AI</label>
-      <label class="chk"><input type="checkbox" id="pgFocus"> FOCUS Timer</label>
-      <label class="chk"><input type="checkbox" id="pgDeck"> DECK USB HID</label>
-      <label class="chk"><input type="checkbox" id="pgInfo"> INFO Weather/FX</label>
-    </div>
+    <div id="deckKeys"></div>
   </section>
 
-  <section class="card">
-    <h2>3. DECK USB HID & Knob <span>Profile #1</span></h2>
-    <label>Active Profile</label>
-    <select id="deckProf" onchange="renderDeckEditor()"></select>
-    <label>EC11 Rotary Knob Mapping</label>
-    <select id="knobMode" onchange="updateDeckKnob()">
-      <option value="volume">VOLUME (System Volume -/+)</option>
-      <option value="scroll">SCROLL (Page/Code Up/Down)</option>
-      <option value="zoom">ZOOM (Ctrl + Mouse Wheel)</option>
-      <option value="seek">SEEK (Left / Right Arrow)</option>
-      <option value="tabs">TABS (Ctrl+Shift+Tab / Ctrl+Tab)</option>
-      <option value="disabled">DISABLED (No HID on Turn)</option>
-    </select>
-    <div id="deckKeys" style="margin-top:8px"></div>
-  </section>
-
-  <section class="card">
-    <h2>4. Live AI / Build Webhook Test <span>POST /api/notify</span></h2>
-    <label>Card Title</label>
-    <input id="nTitle" value="CLAUDE AGENT">
-    <label>Message</label>
-    <input id="nMsg" value="PR #42 tests green. Waiting for deploy approval.">
+  <!-- 5. AI Agent / 构建 Webhook 联调 -->
+  <section class="card wide">
+    <h2>⑤ AI Agent / 编译构建 Webhook 联调 <span>POST /api/notify</span></h2>
     <div class="row">
-      <div><label>Progress (0-100, blank=none)</label><input id="nProg" type="number" min="0" max="100" value="90"></div>
-      <div><label>Level</label>
-        <select id="nLevel"><option value="running">RUNNING (Cyan)</option><option value="waiting" selected>WAITING (Amber)</option><option value="success">SUCCESS (Green)</option><option value="error">ERROR (Red)</option></select>
+      <div><label>卡片标题（英文大写显示最清晰）</label><input id="nTitle" value="ANTIGRAVITY AGENT" oninput="updateCurlPreview()"></div>
+      <div><label>状态级别（自动联动顶部 RGB 灯色）</label>
+        <select id="nLevel" onchange="updateCurlPreview()">
+          <option value="running">RUNNING — 运行中（冰青呼吸）</option>
+          <option value="waiting" selected>WAITING — 等待审批（琥珀闪烁）</option>
+          <option value="success">SUCCESS — 已完成（信号绿）</option>
+          <option value="error">ERROR — 失败报错（信号红）</option>
+        </select>
       </div>
+      <div style="flex:0.55"><label>进度 (0-100, 留空隐藏)</label><input id="nProg" type="number" min="0" max="100" value="90" oninput="updateCurlPreview()"></div>
     </div>
-    <div style="margin-top:12px"><button onclick="sendNotify()">Push Card To DeskPod Screen</button></div>
+    <div class="row" style="margin-top:6px">
+      <div style="flex:3"><label>通知正文</label><input id="nMsg" value="PR #42 checks passed. Ready for merge approval." oninput="updateCurlPreview()"></div>
+      <div style="flex:0 0 auto;align-self:flex-end"><button onclick="sendNotify()">立即推卡到 DeskPod</button></div>
+    </div>
+    <label>可直接复制进 Shell / CI / Claude Code / Antigravity Hook 的命令：</label>
+    <pre class="curl" id="curlPreview"></pre>
+    <div style="margin-top:8px"><button class="sec sm" onclick="copyCurl()">复制 curl 命令</button></div>
   </section>
 </div>
 
 <div class="actions">
-  <button class="sec" onclick="loadAll()">Reload</button>
-  <button onclick="saveConfig()">Save Config To Device</button>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button class="sec" onclick="exportConfig()">导出 config.json</button>
+    <button class="sec" onclick="$('importFile').click()">导入配置</button>
+    <input id="importFile" type="file" accept=".json" style="display:none" onchange="importConfig(event)">
+    <button class="danger" onclick="resetFactory()">恢复默认</button>
+  </div>
+  <div style="display:flex;gap:10px">
+    <button class="sec" onclick="loadAll()">重新读取</button>
+    <button onclick="saveConfig()">保存配置并立即生效</button>
+  </div>
 </div>
 <div class="toast" id="toast"></div>
 
 <script>
 let cfg = null;
+let deviceOrigin = window.location.origin;
 const $ = id => document.getElementById(id);
+
+const MARKET_PRESETS = ['USD/CNY','XAU/USD','BTC/USD','HKD/CNY','EUR/USD','JPY/CNY','ETH/USD','NDX','SPX'];
+const QUICK_CITIES = [
+  {name:'BEIJING',lat:39.9042,lon:116.4074,cn:'北京'},
+  {name:'SHANGHAI',lat:31.2304,lon:121.4737,cn:'上海'},
+  {name:'GUANGZHOU',lat:23.1291,lon:113.2644,cn:'广州'},
+  {name:'FUZHOU',lat:26.0745,lon:119.2965,cn:'福州'},
+  {name:'HANGZHOU',lat:30.2741,lon:120.1551,cn:'杭州'}
+];
+const KEY_PRESETS = [
+  {action:'media:prev',       label:'PREV',  combo:'TRACK -',   desc:'上一曲 (Media Prev)'},
+  {action:'media:play_pause', label:'PLAY',  combo:'PLAY/PAUS', desc:'播放 / 暂停 (Play/Pause)'},
+  {action:'media:next',       label:'NEXT',  combo:'TRACK +',   desc:'下一曲 (Media Next)'},
+  {action:'media:mute',       label:'MUTE',  combo:'SYS MUTE',  desc:'系统一键静音 (Mute)'},
+  {action:'key:ctrl+shift+m', label:'MIC',   combo:'MUTE MIC',  desc:'会议闭麦 (Ctrl+Shift+M)'},
+  {action:'key:ctrl+shift+o', label:'CAM',   combo:'TOG CAM',   desc:'开关摄像头 (Ctrl+Shift+O)'},
+  {action:'key:ctrl+shift+k', label:'HAND',  combo:'RAISE',     desc:'会议举手 (Ctrl+Shift+K)'},
+  {action:'key:ctrl+shift+b', label:'BUILD', combo:'CTRL+SH+B', desc:'触发编译 (Ctrl+Shift+B)'},
+  {action:'key:ctrl+grave',   label:'TERM',  combo:'CTRL+`',    desc:'切换终端 (Ctrl+`)'},
+  {action:'key:gui+l',        label:'LOCK',  combo:'LOCK PC',   desc:'一键锁屏 (Win/Super+L)'},
+  {action:'key:ctrl+shift+s', label:'SHOT',  combo:'SCREEN',    desc:'快捷截图 (Ctrl+Shift+S)'},
+  {action:'__custom__',       label:'',      combo:'',          desc:'自定义快捷键组合...'}
+];
+
 function showToast(msg, ok=true){
   const t=$('toast'); t.textContent=msg;
   t.style.borderColor=ok?'var(--grn)':'var(--red)';
   t.style.color=ok?'var(--grn)':'var(--red)';
   t.style.display='block'; setTimeout(()=>t.style.display='none',2600);
 }
+function rgbArrToHex(a){
+  return '#' + (a||[255,90,31]).map(v=>Math.max(0,Math.min(255,v|0)).toString(16).padStart(2,'0')).join('');
+}
+function hexToRgbArr(h){
+  const s=h.replace('#','');
+  return [parseInt(s.slice(0,2),16)||0, parseInt(s.slice(2,4),16)||0, parseInt(s.slice(4,6),16)||0];
+}
+function toggleRgbPicker(){
+  $('rgbColorWrap').style.opacity = $('rgbMode').value==='solid' ? '1' : '0.35';
+}
+
 async function loadAll(){
   const [cRes, sRes] = await Promise.all([fetch('/api/config'), fetch('/api/status')]);
   cfg = await cRes.json();
   const st = await sRes.json();
-  $('statPill').textContent = `${st.indoor_temp_c.toFixed(1)}C · ${st.indoor_rh_pct.toFixed(0)}%RH · ${st.usb_present?'USB':'BAT'} ${st.soc_pct}%`;
+  $('statPill').textContent = `${st.indoor_temp_c.toFixed(1)}°C · ${st.indoor_rh_pct.toFixed(0)}%RH · ${st.usb_present?'USB':'BAT'} ${st.soc_pct}% · ${st.page}`;
   $('wifiSsid').value = cfg.wifi_ssid || '';
-  $('wifiPass').value = cfg.wifi_pass || '';
+  $('wifiPass').value = '';
+  $('wifiPass').placeholder = cfg.wifi_pass_set ? '已保存（留空则不修改）' : '请输入 Wi-Fi 密码';
   $('hostname').value = cfg.hostname || 'deskpod';
+  $('tzOffset').value = String(cfg.timezone_offset_min ?? 480);
   $('rgbMode').value = cfg.rgb_mode || 'auto';
+  $('rgbSolid').value = rgbArrToHex(cfg.rgb_solid);
+  toggleRgbPicker();
   $('blUsb').value = cfg.brightness_usb;
   $('blBat').value = cfg.brightness_bat;
   $('sleepMin').value = cfg.auto_sleep_min;
@@ -146,86 +260,229 @@ async function loadAll(){
   $('pgFocus').checked = cfg.visible_pages.focus;
   $('pgDeck').checked = cfg.visible_pages.deck;
   $('pgInfo').checked = cfg.visible_pages.info;
+  $('focusWork').value = cfg.focus_work_min || 25;
+  $('focusBreak').value = cfg.focus_break_min || 5;
+  renderMarkets();
+  renderQuickCities();
   renderCities();
   const sel = $('deckProf'); sel.innerHTML='';
   cfg.deck_profiles.forEach((p,i)=>{
-    const o=document.createElement('option'); o.value=i; o.textContent=`#${i+1} ${p.name}`;
-    if(i===cfg.active_deck_profile) o.selected=true; sel.appendChild(o);
+    const o=document.createElement('option');
+    o.value=i; o.textContent=`#${i+1} ${p.name}`;
+    if(i===cfg.active_deck_profile) o.selected=true;
+    sel.appendChild(o);
   });
   renderDeckEditor();
+  updateCurlPreview();
 }
+
+function renderMarkets(){
+  const box = $('marketRow'); box.innerHTML = '';
+  const syms = (cfg.market_symbols && cfg.market_symbols.length) ? cfg.market_symbols : ['USD/CNY','XAU/USD','BTC/USD'];
+  for(let i=0;i<3;i++){
+    const sel = document.createElement('select');
+    const cur = syms[i] || MARKET_PRESETS[i];
+    const opts = MARKET_PRESETS.includes(cur) ? MARKET_PRESETS : [cur, ...MARKET_PRESETS];
+    opts.forEach(sym=>{
+      const o=document.createElement('option'); o.value=sym; o.textContent=sym;
+      if(sym===cur) o.selected=true;
+      sel.appendChild(o);
+    });
+    sel.onchange = () => { cfg.market_symbols[i] = sel.value; };
+    box.appendChild(sel);
+  }
+}
+
+function renderQuickCities(){
+  const box=$('quickCities'); box.innerHTML='';
+  QUICK_CITIES.forEach(qc=>{
+    const b=document.createElement('button');
+    b.className='chip'; b.type='button'; b.textContent=`+ ${qc.cn}`;
+    b.onclick=()=>{
+      if(cfg.cities.some(c=>c.name===qc.name)) return showToast(`${qc.name} 已在列表中`,false);
+      cfg.cities.push({name:qc.name,lat:qc.lat,lon:qc.lon});
+      renderCities(); showToast(`已添加 ${qc.name}（点击底部保存生效）`);
+    };
+    box.appendChild(b);
+  });
+}
+
 function renderCities(){
   const el = $('cityList'); el.innerHTML='';
   cfg.cities.forEach((c,i)=>{
     const div=document.createElement('div');
     div.className='item'+(i===cfg.active_city_idx?' active':'');
-    div.innerHTML=`<div><b>${c.name}</b> <span style="color:var(--mut)">(${c.lat.toFixed(2)}, ${c.lon.toFixed(2)})</span></div>
-      <div style="display:flex;gap:6px">
-        <button class="sec" style="padding:4px 8px" onclick="cfg.active_city_idx=${i};renderCities()">Active</button>
-        ${cfg.cities.length>1?`<button class="danger" onclick="cfg.cities.splice(${i},1);cfg.active_city_idx=0;renderCities()">Del</button>`:''}
-      </div>`;
+    const left=document.createElement('div');
+    const b=document.createElement('b'); b.textContent=c.name;
+    const sp=document.createElement('span'); sp.className='meta'; sp.textContent=` (${c.lat.toFixed(2)}, ${c.lon.toFixed(2)})`;
+    left.append(b, sp);
+
+    const btns=document.createElement('div'); btns.style.cssText='display:flex;gap:5px';
+    const mkBtn=(txt,cls,fn)=>{const bt=document.createElement('button');bt.className=cls;bt.textContent=txt;bt.onclick=fn;return bt;};
+    if(i>0) btns.appendChild(mkBtn('↑','sec sm',()=>{
+      [cfg.cities[i-1],cfg.cities[i]]=[cfg.cities[i],cfg.cities[i-1]];
+      if(cfg.active_city_idx===i) cfg.active_city_idx=i-1;
+      else if(cfg.active_city_idx===i-1) cfg.active_city_idx=i;
+      renderCities();
+    }));
+    if(i<cfg.cities.length-1) btns.appendChild(mkBtn('↓','sec sm',()=>{
+      [cfg.cities[i+1],cfg.cities[i]]=[cfg.cities[i],cfg.cities[i+1]];
+      if(cfg.active_city_idx===i) cfg.active_city_idx=i+1;
+      else if(cfg.active_city_idx===i+1) cfg.active_city_idx=i;
+      renderCities();
+    }));
+    btns.appendChild(mkBtn(i===cfg.active_city_idx?'当前':'设为当前','sec sm',()=>{cfg.active_city_idx=i;renderCities();}));
+    if(cfg.cities.length>1) btns.appendChild(mkBtn('删','danger sm',()=>{
+      cfg.cities.splice(i,1); cfg.active_city_idx=Math.min(cfg.active_city_idx,cfg.cities.length-1); renderCities();
+    }));
+    div.append(left, btns);
     el.appendChild(div);
   });
 }
+
 function addManualCity(){
-  const name=$('mName').value.trim().toUpperCase();
+  const name=$('mName').value.trim().toUpperCase().replace(/[^A-Z0-9 .\-]/g,'').slice(0,14);
   const lat=parseFloat($('mLat').value), lon=parseFloat($('mLon').value);
-  if(!name||isNaN(lat)||isNaN(lon)) return showToast('Fill Name, Lat, Lon',false);
+  if(!name||isNaN(lat)||isNaN(lon)) return showToast('请填写英文名、纬度与经度',false);
   cfg.cities.push({name,lat,lon}); $('mName').value=''; $('mLat').value=''; $('mLon').value='';
-  renderCities(); showToast('Added '+name+' (click Save)');
+  renderCities(); showToast('已添加 '+name+'（记得保存）');
 }
+
 async function searchCity(){
   const q=$('citySearch').value.trim(); if(!q) return;
-  const el=$('searchResults'); el.innerHTML='<div class="item">Searching Open-Meteo...</div>';
+  const el=$('searchResults'); el.innerHTML='';
+  const loading=document.createElement('div'); loading.className='item'; loading.textContent='正在通过 Open-Meteo 检索...';
+  el.appendChild(loading);
   try{
     const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=4&language=en&name='+encodeURIComponent(q));
     const j=await r.json(); el.innerHTML='';
     (j.results||[]).forEach(x=>{
-      const nm=x.name.toUpperCase().replace(/[^A-Z0-9 .\-]/g,'').slice(0,14)||'CITY';
+      const nm=(x.name||'CITY').toUpperCase().replace(/[^A-Z0-9 .\-]/g,'').slice(0,14)||'CITY';
       const d=document.createElement('div'); d.className='item';
-      d.innerHTML=`<span><b>${nm}</b> (${x.country_code||''}, ${x.latitude.toFixed(2)}, ${x.longitude.toFixed(2)})</span>
-        <button class="sec" style="padding:4px 9px" onclick='cfg.cities.push({name:${JSON.stringify(nm)},lat:${x.latitude},lon:${x.longitude}});renderCities();showToast("Added "+${JSON.stringify(nm)})'>+ Add</button>`;
-      el.appendChild(d);
+      const s=document.createElement('span'); s.textContent=`${nm} (${x.country_code||''}, ${x.latitude.toFixed(2)}, ${x.longitude.toFixed(2)})`;
+      const b=document.createElement('button'); b.className='sec sm'; b.textContent='+ 添加';
+      b.onclick=()=>{ cfg.cities.push({name:nm,lat:x.latitude,lon:x.longitude}); renderCities(); showToast('已添加 '+nm); };
+      d.append(s,b); el.appendChild(d);
     });
-    if(!(j.results||[]).length) el.innerHTML='<div class="item">No matches found</div>';
-  }catch(e){ el.innerHTML='<div class="item">Offline — use manual Name/Lat/Lon below</div>'; }
+    if(!(j.results||[]).length){ const d=document.createElement('div'); d.className='item'; d.textContent='未找到匹配城市'; el.appendChild(d); }
+  }catch(e){ el.innerHTML=''; const d=document.createElement('div'); d.className='item'; d.textContent='当前离线 — 请使用下方快速按钮或手动经纬度'; el.appendChild(d); }
 }
+
 function renderDeckEditor(){
   const idx=parseInt($('deckProf').value,10)||0;
   cfg.active_deck_profile=idx;
   const p=cfg.deck_profiles[idx];
+  $('deckBadge').textContent=`Profile #${idx+1} · ${p.name}`;
   $('knobMode').value=p.knob_mode;
   const box=$('deckKeys'); box.innerHTML='';
   p.keys.forEach((k,ki)=>{
-    const r=document.createElement('div'); r.className='row'; r.style.marginBottom='6px';
-    r.innerHTML=`<input value="${k.label}" placeholder="K${ki+1} Label" onchange="cfg.deck_profiles[${idx}].keys[${ki}].label=this.value.toUpperCase()">
-      <input value="${k.combo}" placeholder="Hint" onchange="cfg.deck_profiles[${idx}].keys[${ki}].combo=this.value.toUpperCase()">
-      <input value="${k.action}" placeholder="Action" onchange="cfg.deck_profiles[${idx}].keys[${ki}].action=this.value">`;
-    box.appendChild(r);
+    const wrap=document.createElement('div'); wrap.className='krow';
+    const hd=document.createElement('div'); hd.className='khead';
+    hd.textContent=`K${ki+1} 机械轴`;
+
+    const sel=document.createElement('select');
+    const matched = KEY_PRESETS.find(pr=>pr.action===k.action);
+    KEY_PRESETS.forEach(pr=>{
+      const o=document.createElement('option'); o.value=pr.action; o.textContent=pr.desc;
+      if(matched ? pr.action===k.action : pr.action==='__custom__') o.selected=true;
+      sel.appendChild(o);
+    });
+
+    const row=document.createElement('div'); row.className='row'; row.style.marginTop='6px';
+    const inLbl=document.createElement('input'); inLbl.value=k.label; inLbl.placeholder='屏幕显示名 (4-6字)';
+    const inCmb=document.createElement('input'); inCmb.value=k.combo; inCmb.placeholder='副标题提示';
+    const inAct=document.createElement('input'); inAct.value=k.action; inAct.placeholder='key:ctrl+shift+x';
+    inAct.style.display = matched ? 'none' : 'block';
+
+    sel.onchange=()=>{
+      if(sel.value==='__custom__'){
+        inAct.style.display='block';
+      }else{
+        inAct.style.display='none';
+        const pr=KEY_PRESETS.find(x=>x.action===sel.value);
+        if(pr){
+          k.action=pr.action; k.label=pr.label; k.combo=pr.combo;
+          inLbl.value=pr.label; inCmb.value=pr.combo; inAct.value=pr.action;
+        }
+      }
+    };
+    inLbl.onchange=()=>{ k.label=inLbl.value.trim().toUpperCase().slice(0,8)||`K${ki+1}`; };
+    inCmb.onchange=()=>{ k.combo=inCmb.value.trim().toUpperCase().slice(0,11); };
+    inAct.onchange=()=>{ k.action=inAct.value.trim(); };
+
+    row.append(inLbl, inCmb, inAct);
+    wrap.append(hd, sel, row);
+    box.appendChild(wrap);
   });
 }
+
 function updateDeckKnob(){
   const idx=parseInt($('deckProf').value,10)||0;
   cfg.deck_profiles[idx].knob_mode=$('knobMode').value;
 }
+
+function buildPayload(){
+  const out = structuredClone(cfg);
+  delete out.wifi_pass_set;
+  out.wifi_ssid=$('wifiSsid').value.trim();
+  out.wifi_pass=$('wifiPass').value; // 留空则后端保留原密码
+  out.hostname=$('hostname').value.trim()||'deskpod';
+  out.timezone_offset_min=parseInt($('tzOffset').value,10)||480;
+  out.rgb_mode=$('rgbMode').value;
+  out.rgb_solid=hexToRgbArr($('rgbSolid').value);
+  out.brightness_usb=parseInt($('blUsb').value,10)||80;
+  out.brightness_bat=parseInt($('blBat').value,10)||40;
+  out.auto_sleep_min=parseInt($('sleepMin').value,10)||15;
+  out.focus_work_min=parseInt($('focusWork').value,10)||25;
+  out.focus_break_min=parseInt($('focusBreak').value,10)||5;
+  out.visible_pages={host:$('pgHost').checked,focus:$('pgFocus').checked,deck:$('pgDeck').checked,info:$('pgInfo').checked};
+  return out;
+}
+
 async function saveConfig(){
-  cfg.wifi_ssid=$('wifiSsid').value.trim();
-  cfg.wifi_pass=$('wifiPass').value;
-  cfg.hostname=$('hostname').value.trim()||'deskpod';
-  cfg.rgb_mode=$('rgbMode').value;
-  cfg.brightness_usb=parseInt($('blUsb').value,10)||80;
-  cfg.brightness_bat=parseInt($('blBat').value,10)||40;
-  cfg.auto_sleep_min=parseInt($('sleepMin').value,10)||15;
-  cfg.visible_pages={host:$('pgHost').checked,focus:$('pgFocus').checked,deck:$('pgDeck').checked,info:$('pgInfo').checked};
-  const r=await fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(cfg)});
-  if(r.ok){ showToast('Config saved & applied live!'); loadAll(); } else { showToast('Save failed',false); }
+  const payload = buildPayload();
+  const r=await fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  if(r.ok){ showToast('配置已保存并热生效！'); loadAll(); } else { showToast('保存失败，请检查输入格式',false); }
+}
+
+function updateCurlPreview(){
+  const pRaw=$('nProg').value.trim();
+  const payload={title:$('nTitle').value.trim(),msg:$('nMsg').value.trim(),progress:pRaw===''?null:parseInt(pRaw,10),level:$('nLevel').value};
+  $('curlPreview').textContent=`curl -s -X POST ${deviceOrigin}/api/notify -H 'Content-Type: application/json' -d '${JSON.stringify(payload)}'`;
+}
+async function copyCurl(){
+  try{ await navigator.clipboard.writeText($('curlPreview').textContent); showToast('已复制 curl 命令'); }
+  catch(_){ showToast('请手动选中上方命令复制',false); }
 }
 async function sendNotify(){
   const pRaw=$('nProg').value.trim();
   const payload={title:$('nTitle').value.trim(),msg:$('nMsg').value.trim(),progress:pRaw===''?null:parseInt(pRaw,10),level:$('nLevel').value};
   const r=await fetch('/api/notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
-  if(r.ok) showToast('Notification pushed to DeskPod!'); else showToast('Notify failed',false);
+  if(r.ok) showToast('已推送卡片到 DeskPod 屏幕！'); else showToast('推送失败',false);
 }
+
+function exportConfig(){
+  const blob=new Blob([JSON.stringify(buildPayload(),null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='deskpod-config.json'; a.click();
+}
+function importConfig(ev){
+  const f=ev.target.files[0]; if(!f) return;
+  const rd=new FileReader();
+  rd.onload=async()=>{
+    try{
+      const parsed=JSON.parse(rd.result);
+      const r=await fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(parsed)});
+      if(r.ok){ showToast('已导入配置并生效！'); loadAll(); } else showToast('配置 JSON 格式无效',false);
+    }catch(_){ showToast('解析 JSON 失败',false); }
+  };
+  rd.readAsText(f);
+}
+async function resetFactory(){
+  if(!confirm('确认恢复默认城市、键位与显示参数？（保留 Wi-Fi 配置）')) return;
+  const r=await fetch('/api/reset',{method:'POST'});
+  if(r.ok){ showToast('已恢复出厂默认配置'); loadAll(); }
+}
+
 loadAll();
 </script>
 </body>

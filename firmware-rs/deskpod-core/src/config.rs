@@ -124,6 +124,7 @@ impl Default for PageVisibility {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
 pub struct DeskPodConfig {
     pub wifi_ssid: String,
     pub wifi_pass: String,
@@ -284,6 +285,24 @@ impl DeskPodConfig {
         if self.hostname.trim().is_empty() {
             self.hostname = "deskpod".to_string();
         }
+        self.market_symbols = self
+            .market_symbols
+            .iter()
+            .map(|s| s.trim().to_uppercase())
+            .filter(|s| !s.is_empty())
+            .take(3)
+            .collect();
+        if self.market_symbols.is_empty() {
+            self.market_symbols = Self::default().market_symbols;
+        }
+        self.timezone_offset_min = self.timezone_offset_min.clamp(-720, 840);
+    }
+
+    /// Return a copy safe for `GET /api/config` without exposing plaintext `wifi_pass`.
+    pub fn redacted(&self) -> Self {
+        let mut copy = self.clone();
+        copy.wifi_pass.clear();
+        copy
     }
 
     pub fn active_city(&self) -> &CityConfig {

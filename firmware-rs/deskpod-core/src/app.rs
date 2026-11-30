@@ -389,6 +389,13 @@ impl DeskPodApp {
     }
 
     pub fn apply_config(&mut self, mut new_cfg: DeskPodConfig) {
+        // Preserve stored Wi-Fi password if caller submitted blank password for the same SSID
+        if new_cfg.wifi_pass.is_empty()
+            && !self.config.wifi_pass.is_empty()
+            && new_cfg.wifi_ssid == self.config.wifi_ssid
+        {
+            new_cfg.wifi_pass = self.config.wifi_pass.clone();
+        }
         new_cfg.sanitize();
         // Rebuild weather slots while preserving cached weather for matching city names.
         let old_weather = self.weather_by_city.clone();
@@ -435,6 +442,31 @@ impl DeskPodApp {
                     })
             })
             .collect();
+
+        // Sync market watchlist rows with updated market_symbols
+        let old_markets = self.markets.clone();
+        self.markets = new_cfg
+            .market_symbols
+            .iter()
+            .map(|sym| {
+                old_markets
+                    .iter()
+                    .find(|m| m.symbol.eq_ignore_ascii_case(sym))
+                    .cloned()
+                    .unwrap_or_else(|| default_placeholder_quote(sym))
+            })
+            .collect();
+
+        // Update idle Pomodoro preset duration immediately
+        if !self.focus.running {
+            let mins = match self.focus.mode {
+                FocusMode::Work => new_cfg.focus_work_min,
+                FocusMode::Break => new_cfg.focus_break_min,
+            };
+            self.focus.total_sec = (mins as u32) * 60;
+            self.focus.remaining_sec = self.focus.total_sec;
+            self.focus.finished = false;
+        }
 
         self.backlight_pct = if self.power.usb_present {
             new_cfg.brightness_usb
@@ -881,6 +913,74 @@ impl DeskPodApp {
     }
 }
 
+fn default_placeholder_quote(symbol: &str) -> MarketQuote {
+    match symbol {
+        "HKD/CNY" => MarketQuote {
+            symbol: symbol.into(),
+            name: "FX SPOT".into(),
+            price: 0.9312,
+            decimals: 4,
+            change_pct: 0.05,
+            sparkline: [0.930, 0.930, 0.931, 0.930, 0.931, 0.931, 0.931, 0.931, 0.931, 0.931, 0.931, 0.9312],
+            cached: true,
+        },
+        "EUR/USD" => MarketQuote {
+            symbol: symbol.into(),
+            name: "FX SPOT".into(),
+            price: 1.0542,
+            decimals: 4,
+            change_pct: -0.18,
+            sparkline: [1.058, 1.057, 1.057, 1.056, 1.056, 1.055, 1.056, 1.055, 1.055, 1.054, 1.054, 1.0542],
+            cached: true,
+        },
+        "JPY/CNY" => MarketQuote {
+            symbol: symbol.into(),
+            name: "100 JPY".into(),
+            price: 4.812,
+            decimals: 3,
+            change_pct: 0.31,
+            sparkline: [4.79, 4.79, 4.80, 4.79, 4.80, 4.80, 4.81, 4.80, 4.81, 4.81, 4.81, 4.812],
+            cached: true,
+        },
+        "ETH/USD" => MarketQuote {
+            symbol: symbol.into(),
+            name: "CRYPTO".into(),
+            price: 3640.0,
+            decimals: 0,
+            change_pct: 2.15,
+            sparkline: [3510.0, 3530.0, 3520.0, 3560.0, 3580.0, 3575.0, 3590.0, 3605.0, 3610.0, 3625.0, 3630.0, 3640.0],
+            cached: true,
+        },
+        "NDX" => MarketQuote {
+            symbol: symbol.into(),
+            name: "NASDAQ".into(),
+            price: 20930.5,
+            decimals: 1,
+            change_pct: 0.64,
+            sparkline: [20760.0, 20790.0, 20810.0, 20800.0, 20830.0, 20845.0, 20860.0, 20875.0, 20890.0, 20900.0, 20915.0, 20930.5],
+            cached: true,
+        },
+        "SPX" => MarketQuote {
+            symbol: symbol.into(),
+            name: "S&P 500".into(),
+            price: 6032.4,
+            decimals: 1,
+            change_pct: 0.42,
+            sparkline: [5995.0, 6001.0, 6005.0, 6003.0, 6010.0, 6012.0, 6018.0, 6020.0, 6022.0, 6025.0, 6029.0, 6032.4],
+            cached: true,
+        },
+        _ => MarketQuote {
+            symbol: symbol.into(),
+            name: "WATCH".into(),
+            price: 100.00,
+            decimals: 2,
+            change_pct: 0.00,
+            sparkline: [100.0; 12],
+            cached: true,
+        },
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -985,5 +1085,23 @@ mod tests {
         });
         assert_eq!(app.page, PageId::Host);
         assert_eq!(app.active_notification().unwrap().title, "CI PASS");
+    }
+
+    #[test]
+    fn test_apply_config_preserves_password_and_updates_markets_and_focus() {
+        let mut app = DeskPodApp::demo_populated();
+        app.config.wifi_pass = "secret123".into();
+        app.focus.running = false;
+
+        let mut updated = app.config.redacted();
+        assert!(updated.wifi_pass.is_empty());
+        updated.focus_work_min = 45;
+        updated.market_symbols = vec!["USD/CNY".into(), "ETH/USD".into(), "NDX".into()];
+        app.apply_config(updated);
+
+        assert_eq!(app.config.wifi_pass, "secret123");
+        assert_eq!(app.focus.total_sec, 45 * 60);
+        let syms: Vec<&str> = app.markets.iter().map(|m| m.symbol.as_str()).collect();
+        assert_eq!(syms, vec!["USD/CNY", "ETH/USD", "NDX"]);
     }
 }
