@@ -146,10 +146,25 @@ impl NotifyLevel {
             Self::Error => [0xEF, 0x44, 0x44],
         }
     }
+
+    /// Urgency priority for multi-agent auto-focus (`ERR > WAIT > RUN > DONE > INFO`).
+    pub const fn priority(self) -> u8 {
+        match self {
+            Self::Error => 4,
+            Self::Waiting => 3,
+            Self::Running => 2,
+            Self::Success => 1,
+            Self::Info => 0,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct HostNotification {
+    /// Optional stable agent/session identifier (e.g. `"agy:deskpod"`, `"claude:api"`).
+    /// When present, incoming notifications upsert this slot in place instead of duplicating.
+    #[serde(default)]
+    pub id: Option<String>,
     pub title: String,
     pub msg: String,
     pub progress: Option<u8>,

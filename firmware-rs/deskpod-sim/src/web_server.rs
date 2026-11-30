@@ -20,6 +20,7 @@ const INDEX_HTML: &str = include_str!("../../web/index.html");
 
 #[derive(Deserialize)]
 struct NotifyReq {
+    id: Option<String>,
     title: Option<String>,
     msg: Option<String>,
     progress: Option<u8>,
@@ -179,6 +180,7 @@ fn handle_conn(mut stream: TcpStream, app: Arc<Mutex<DeskPodApp>>) {
                 let mut guard = app.lock().unwrap();
                 let time_label = format!("{:02}:{:02}", guard.clock.hour, guard.clock.minute);
                 let notif = HostNotification {
+                    id: nr.id,
                     title: nr.title.unwrap_or_else(|| "HOST ALERT".into()).to_uppercase(),
                     msg: nr.msg.unwrap_or_else(|| "Notification received.".into()),
                     progress: nr.progress.map(|p| p.min(100)),
@@ -274,8 +276,8 @@ mod tests {
         assert!(cfg_resp.contains("\"wifi_pass_set\": true"));
         assert!(!cfg_resp.contains("my_secret_wifi"));
 
-        // 3. POST /api/notify pushes card live
-        let body = r#"{"title":"CLAUDE","msg":"Ready","progress":100,"level":"success"}"#;
+        // 3. POST /api/notify with urgent error + id jumps to top slot
+        let body = r#"{"id":"claude:backend","title":"CLAUDE ERR","msg":"Failed","progress":100,"level":"error"}"#;
         let post = format!(
             "POST /api/notify HTTP/1.1\r\nHost: localhost\r\nContent-Length: {}\r\n\r\n{}",
             body.len(),
@@ -283,7 +285,8 @@ mod tests {
         );
         let n_resp = send_req(port, &post);
         assert!(n_resp.contains("{\"ok\":true}"));
-        assert_eq!(app.lock().unwrap().active_notification().unwrap().title, "CLAUDE");
+        assert_eq!(app.lock().unwrap().active_notification().unwrap().title, "CLAUDE ERR");
+        assert_eq!(app.lock().unwrap().notifications.len(), 3); // Upserted, not duplicated!
 
         // 4. POST /api/reset restores defaults while keeping Wi-Fi secret
         let r_resp = send_req(port, "POST /api/reset HTTP/1.1\r\nHost: localhost\r\nContent-Length: 0\r\n\r\n");

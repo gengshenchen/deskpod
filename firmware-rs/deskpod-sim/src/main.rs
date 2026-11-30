@@ -86,9 +86,14 @@ fn render_all_pages(out_dir: &std::path::Path) -> std::io::Result<()> {
     capture_frame(&mut fb, out_dir, &mut frames, &app, "01b_desk_zhangpu")?;
     app.config.active_city_idx = 0;
 
-    // 2. HOST / AI
+    // 2. HOST / AI + multi-agent 3-LED radar hardware hero render
     app.page = PageId::Host;
     capture_frame(&mut fb, out_dir, &mut frames, &app, "02_host_ai")?;
+    let host_leds = app.compute_rgb(1600);
+    compose_hardware_frame(&mut bezel_buf, &fb, host_leds, 0.0, None, app.backlight_pct);
+    let multi_hero = out_dir.join("00b_deskpod_multi_agent_hero.png");
+    save_rgb_png(&multi_hero, WIN_W as u32, WIN_H as u32, &argb_to_rgb24(&bezel_buf))?;
+    println!("[OK] Rendered {}", multi_hero.display());
 
     // 3. FOCUS Pomodoro
     app.page = PageId::Focus;

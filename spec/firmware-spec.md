@@ -91,7 +91,7 @@ DeskPod 正面提供 **3 颗热插拔机械轴（`K1 / K2 / K3`）** 与 **1 颗
   * `GET /` — Web 设置门户页面
   * `GET /api/config` — 获取完整 JSON 配置
   * `POST /api/config` — 更新配置并持久化至 Flash（NVS/LittleFS），立即热生效
-  * `POST /api/notify` — 推送 AI Agent / 编译进度卡片（`{"title","msg","progress","level","rgb"}`）
+  * `POST /api/notify` — 推送 AI Agent / 编译进度卡片（`{"id","title","msg","progress","level","rgb"}`）；带 `id` 时按 Agent 会话**原地 Upsert 更新不刷屏**，按紧急度自动排序（`ERR > WAIT > RUN > DONE`），且多 Agent 并发时顶部 3 颗 RGB 灯 1 对 1 映射前 3 个 Agent 状态；仓库提供零阻塞 Hook 脚本 `scripts/deskpod-notify.sh`。
   * `GET /api/status` — 获取实时硬件与传感遥测快照（温度、湿度、电量、当前页面、按键事件）
 
 ### 4.4 混合双模供电与 USB 复合设备

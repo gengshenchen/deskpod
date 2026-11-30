@@ -158,15 +158,16 @@
 
   <!-- 5. AI Agent / 构建 Webhook 联调 -->
   <section class="card wide">
-    <h2>⑤ AI Agent / 编译构建 Webhook 联调 <span>POST /api/notify</span></h2>
+    <h2>⑤ 多 Agent / 编译构建 Webhook 联调 <span>POST /api/notify (按 ID 原地更新)</span></h2>
     <div class="row">
-      <div><label>卡片标题（英文大写显示最清晰）</label><input id="nTitle" value="ANTIGRAVITY AGENT" oninput="updateCurlPreview()"></div>
-      <div><label>状态级别（自动联动顶部 RGB 灯色）</label>
+      <div style="flex:0.8"><label>Agent ID（相同 ID 原地更新不刷屏）</label><input id="nId" value="agy:deskpod" oninput="updateCurlPreview()"></div>
+      <div><label>卡片标题（英文大写显示最清晰）</label><input id="nTitle" value="AGY · DESKPOD" oninput="updateCurlPreview()"></div>
+      <div><label>状态级别（自动排序与联动 RGB）</label>
         <select id="nLevel" onchange="updateCurlPreview()">
-          <option value="running">RUNNING — 运行中（冰青呼吸）</option>
-          <option value="waiting" selected>WAITING — 等待审批（琥珀闪烁）</option>
+          <option value="running">RUNNING — 运行中（冰青）</option>
+          <option value="waiting" selected>WAITING — 等待审批（琥珀置顶）</option>
           <option value="success">SUCCESS — 已完成（信号绿）</option>
-          <option value="error">ERROR — 失败报错（信号红）</option>
+          <option value="error">ERROR — 失败报错（红灯置顶）</option>
         </select>
       </div>
       <div style="flex:0.55"><label>进度 (0-100, 留空隐藏)</label><input id="nProg" type="number" min="0" max="100" value="90" oninput="updateCurlPreview()"></div>
@@ -447,7 +448,8 @@ async function saveConfig(){
 
 function updateCurlPreview(){
   const pRaw=$('nProg').value.trim();
-  const payload={title:$('nTitle').value.trim(),msg:$('nMsg').value.trim(),progress:pRaw===''?null:parseInt(pRaw,10),level:$('nLevel').value};
+  const idVal=$('nId').value.trim();
+  const payload={id:idVal||null,title:$('nTitle').value.trim(),msg:$('nMsg').value.trim(),progress:pRaw===''?null:parseInt(pRaw,10),level:$('nLevel').value};
   $('curlPreview').textContent=`curl -s -X POST ${deviceOrigin}/api/notify -H 'Content-Type: application/json' -d '${JSON.stringify(payload)}'`;
 }
 async function copyCurl(){
@@ -456,7 +458,8 @@ async function copyCurl(){
 }
 async function sendNotify(){
   const pRaw=$('nProg').value.trim();
-  const payload={title:$('nTitle').value.trim(),msg:$('nMsg').value.trim(),progress:pRaw===''?null:parseInt(pRaw,10),level:$('nLevel').value};
+  const idVal=$('nId').value.trim();
+  const payload={id:idVal||null,title:$('nTitle').value.trim(),msg:$('nMsg').value.trim(),progress:pRaw===''?null:parseInt(pRaw,10),level:$('nLevel').value};
   const r=await fetch('/api/notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
   if(r.ok) showToast('已推送卡片到 DeskPod 屏幕！'); else showToast('推送失败',false);
 }

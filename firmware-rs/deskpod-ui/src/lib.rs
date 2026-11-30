@@ -279,28 +279,69 @@ where
 }
 
 // ============================================================================
-// Page 2: HOST / AI (Webhook / Agent Progress Console)
+// Page 2: HOST / AI (Multi-Agent Radar & Webhook Progress Console)
 // ============================================================================
 fn draw_page_host<D>(target: &mut D, app: &DeskPodApp) -> Result<(), D::Error>
 where
     D: DrawTarget<Color = Rgb565>,
 {
-    if let Some(n) = app.active_notification() {
-        let (badge_bg, badge_fg) = match n.level {
+    let level_colors = |lvl: NotifyLevel| -> (Rgb565, Rgb565) {
+        match lvl {
             NotifyLevel::Running | NotifyLevel::Info => (theme::CYAN_DIM, theme::CYAN),
             NotifyLevel::Waiting => (theme::AMBER_DIM, theme::AMBER),
             NotifyLevel::Success => (theme::GREEN_DIM, theme::GREEN),
             NotifyLevel::Error => (theme::RED_DIM, theme::RED),
-        };
+        }
+    };
+
+    if let Some(n) = app.active_notification() {
+        let (badge_bg, badge_fg) = level_colors(n.level);
         let accent = n.rgb.map(theme::rgb888_to_565).unwrap_or(badge_fg);
 
-        // Top metadata strip
-        draw_card(target, 8, 34, 48, 18, 4, badge_bg, badge_fg)?;
-        draw_text_centered(target, n.level.badge(), Point::new(32, 43), &FONT_6X10, badge_fg)?;
-
-        let idx_s = format!("{}/{} CARDS", app.active_notif_idx + 1, app.notifications.len());
-        draw_text_left(target, &idx_s, Point::new(64, 43), &FONT_6X10, theme::MUTED)?;
-        draw_text_right(target, &n.time_label, Point::new(270, 43), &FONT_6X10, theme::MUTED)?;
+        // Top Multi-Agent Radar Strip (maps 1:1 to top 3 physical WS2812 RGB LEDs!)
+        if app.notifications.len() >= 2 {
+            let slot_xs = [8, 98, 188];
+            let slot_w = 84;
+            for (slot, &sx) in slot_xs.iter().enumerate() {
+                if let Some(ag) = app.notifications.get(slot) {
+                    let (s_bg, s_fg) = level_colors(ag.level);
+                    let selected = slot == app.active_notif_idx;
+                    draw_card(
+                        target,
+                        sx,
+                        33,
+                        slot_w,
+                        19,
+                        4,
+                        if selected { s_bg } else { theme::SURFACE },
+                        if selected { s_fg } else { theme::DIVIDER },
+                    )?;
+                    // Colored LED dot inside pill
+                    RoundedRectangle::with_equal_corners(
+                        Rectangle::new(Point::new(sx + 6, 39), Size::new(6, 6)),
+                        Size::new(3, 3),
+                    )
+                    .into_styled(PrimitiveStyle::with_fill(s_fg))
+                    .draw(target)?;
+                    let tag = format!("{}·{}", slot + 1, ag.level.badge());
+                    draw_text_left(
+                        target,
+                        &tag,
+                        Point::new(sx + 16, 42),
+                        &FONT_6X10,
+                        if selected { theme::TEXT } else { s_fg },
+                    )?;
+                } else {
+                    draw_card(target, sx, 33, slot_w, 19, 4, theme::BG, theme::DIVIDER)?;
+                    draw_text_centered(target, "--", Point::new(sx + slot_w / 2, 42), &FONT_6X10, theme::DIM)?;
+                }
+            }
+        } else {
+            draw_card(target, 8, 33, 48, 19, 4, badge_bg, badge_fg)?;
+            draw_text_centered(target, n.level.badge(), Point::new(32, 42), &FONT_6X10, badge_fg)?;
+            draw_text_left(target, "1 AGENT", Point::new(64, 42), &FONT_6X10, theme::MUTED)?;
+            draw_text_right(target, &n.time_label, Point::new(270, 42), &FONT_6X10, theme::MUTED)?;
+        }
 
         // Main Notification Card (y=58..184)
         draw_card(target, 8, 58, 264, 126, 8, theme::SURFACE, theme::BORDER)?;
@@ -312,7 +353,8 @@ where
         .into_styled(PrimitiveStyle::with_fill(accent))
         .draw(target)?;
 
-        draw_text_left(target, &truncate_str(&n.title, 28), Point::new(26, 76), &FONT_8X13_BOLD, theme::TEXT)?;
+        draw_text_left(target, &truncate_str(&n.title, 22), Point::new(26, 76), &FONT_8X13_BOLD, theme::TEXT)?;
+        draw_text_right(target, &n.time_label, Point::new(262, 76), &FONT_6X10, theme::MUTED)?;
 
         // Wrapped message body (up to 3 clean lines)
         let lines = wrap_words(&n.msg, 32, 3);
@@ -335,24 +377,50 @@ where
         } else {
             draw_text_left(
                 target,
-                "K1: APPROVE   ·   TURN: HISTORY",
+                "K1: APPROVE   ·   TURN: AGENTS",
                 Point::new(26, 162),
                 &FONT_6X10,
                 theme::MUTED,
             )?;
         }
 
-        // Webhook endpoint footer hint
-        let url = format!("WEBHOOK: http://{}/api/notify", app.wifi.ip);
-        draw_text_centered(target, &url, Point::new(140, 198), &FONT_6X10, theme::DIM)?;
+        // Multi-agent summary or webhook footer hint
+        if app.notifications.len() >= 2 {
+            let wait_n = app
+                .notifications
+                .iter()
+                .filter(|x| matches!(x.level, NotifyLevel::Waiting | NotifyLevel::Error))
+                .count();
+            let run_n = app
+                .notifications
+                .iter()
+                .filter(|x| x.level == NotifyLevel::Running)
+                .count();
+            let done_n = app
+                .notifications
+                .iter()
+                .filter(|x| x.level == NotifyLevel::Success)
+                .count();
+            let summary = format!(
+                "{} AGENTS · {} WAIT · {} RUN · {} DONE",
+                app.notifications.len(),
+                wait_n,
+                run_n,
+                done_n
+            );
+            draw_text_centered(target, &summary, Point::new(140, 198), &FONT_6X10, theme::MUTED)?;
+        } else {
+            let url = format!("WEBHOOK: http://{}/api/notify", app.wifi.ip);
+            draw_text_centered(target, &url, Point::new(140, 198), &FONT_6X10, theme::DIM)?;
+        }
     } else {
         draw_card(target, 8, 44, 264, 148, 8, theme::SURFACE, theme::BORDER)?;
-        draw_text_centered(target, "NO ACTIVE ALERTS", Point::new(140, 96), &FONT_8X13_BOLD, theme::TEXT_SOFT)?;
+        draw_text_centered(target, "NO ACTIVE AGENTS", Point::new(140, 96), &FONT_8X13_BOLD, theme::TEXT_SOFT)?;
         let url = format!("POST http://{}/api/notify", app.wifi.ip);
         draw_text_centered(target, &url, Point::new(140, 122), &FONT_6X10, theme::CYAN)?;
         draw_text_centered(
             target,
-            "OR SEND JSON OVER USB-C SERIAL",
+            "USE scripts/deskpod-notify.sh IN HOOKS",
             Point::new(140, 142),
             &FONT_6X10,
             theme::MUTED,

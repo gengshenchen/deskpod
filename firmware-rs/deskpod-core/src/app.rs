@@ -309,28 +309,31 @@ impl DeskPodApp {
 
         app.notifications = vec![
             HostNotification {
-                title: "ANTIGRAVITY AGENT".into(),
+                id: Some("claude:backend".into()),
+                title: "CLAUDE · BACKEND".into(),
+                msg: "Waiting approval: run cargo test --release".into(),
+                progress: Some(75),
+                level: NotifyLevel::Waiting,
+                rgb: None,
+                time_label: "17:35".into(),
+            },
+            HostNotification {
+                id: Some("agy:deskpod".into()),
+                title: "AGY · DESKPOD".into(),
                 msg: "Rust UI crate compiled (0 warn). Ready for review.".into(),
                 progress: Some(85),
                 level: NotifyLevel::Running,
-                rgb: Some([0x38, 0xBD, 0xF8]),
+                rgb: None,
                 time_label: "17:34".into(),
             },
             HostNotification {
-                title: "JLCPCB ORDER".into(),
-                msg: "Claim monthly coupon tomorrow & upload v0.1 ZIP.".into(),
-                progress: None,
-                level: NotifyLevel::Waiting,
-                rgb: Some([0xF5, 0x9E, 0x0B]),
-                time_label: "17:10".into(),
-            },
-            HostNotification {
-                title: "CARGO TEST".into(),
-                msg: "All 12 deskpod-core unit tests passed.".into(),
+                id: Some("codex:web".into()),
+                title: "CODEX · WEB".into(),
+                msg: "PR #18 passed all 24 CI checks.".into(),
                 progress: Some(100),
                 level: NotifyLevel::Success,
-                rgb: Some([0x22, 0xC5, 0x5E]),
-                time_label: "16:58".into(),
+                rgb: None,
+                time_label: "17:28".into(),
             },
         ];
 
@@ -376,13 +379,32 @@ impl DeskPodApp {
         self.notifications.get(self.active_notif_idx.min(self.notifications.len() - 1))
     }
 
-    pub fn push_notification(&mut self, notif: HostNotification) {
+    /// Upsert a notification by `id` (when set), sort by urgency (`ERR > WAIT > RUN > DONE`),
+    /// and auto-focus the most urgent slot so blocked agents immediately surface.
+    pub fn push_notification(&mut self, mut notif: HostNotification) {
+        if let Some(ref raw_id) = notif.id {
+            let clean = raw_id.trim().to_lowercase();
+            notif.id = if clean.is_empty() { None } else { Some(clean) };
+        }
+        if let Some(ref id) = notif.id {
+            self.notifications
+                .retain(|n| n.id.as_deref().map(|s| !s.eq_ignore_ascii_case(id)).unwrap_or(true));
+        }
+        let incoming_priority = notif.level.priority();
         self.notifications.insert(0, notif);
+        // Stable sort by urgency descending; within equal urgency, newest stays first.
+        self.notifications
+            .sort_by(|a, b| b.level.priority().cmp(&a.level.priority()));
         if self.notifications.len() > 8 {
             self.notifications.truncate(8);
         }
         self.active_notif_idx = 0;
-        if self.config.visible_pages.host {
+        // Auto-switch to HOST/AI when an urgent alert arrives or already on HOST/AI
+        if self.config.visible_pages.host
+            && (incoming_priority >= NotifyLevel::Waiting.priority()
+                || self.page == PageId::Host
+                || self.notifications.len() == 1)
+        {
             self.page = PageId::Host;
         }
         self.screen_asleep = false;
@@ -858,12 +880,37 @@ impl DeskPodApp {
                 [scale(base, k); 3]
             }
             PageId::Host => {
-                let base = self
-                    .active_notification()
-                    .and_then(|n| n.rgb.or(Some(n.level.default_rgb())))
-                    .unwrap_or([0x38, 0xBD, 0xF8]);
-                let k = 0.35 + 0.65 * tri;
-                [scale(base, k); 3]
+                if self.notifications.len() >= 2 {
+                    // Multi-agent radar: LED 0, 1, 2 map 1:1 to top 3 concurrent agents!
+                    let fast_phase = ((now_ms % 1000) as f32) / 1000.0;
+                    let fast_tri = if fast_phase < 0.5 {
+                        fast_phase * 2.0
+                    } else {
+                        (1.0 - fast_phase) * 2.0
+                    };
+                    let mut leds = [[0u8; 3]; 3];
+                    for (slot, led) in leds.iter_mut().enumerate() {
+                        if let Some(n) = self.notifications.get(slot) {
+                            let base = n.rgb.unwrap_or_else(|| n.level.default_rgb());
+                            let k = match n.level {
+                                NotifyLevel::Error => 0.25 + 0.75 * fast_tri,
+                                NotifyLevel::Waiting => 0.30 + 0.70 * tri,
+                                NotifyLevel::Running => 0.40 + 0.55 * tri,
+                                NotifyLevel::Success => 0.70,
+                                NotifyLevel::Info => 0.50,
+                            };
+                            *led = scale(base, k);
+                        }
+                    }
+                    leds
+                } else {
+                    let base = self
+                        .active_notification()
+                        .and_then(|n| n.rgb.or(Some(n.level.default_rgb())))
+                        .unwrap_or([0x38, 0xBD, 0xF8]);
+                    let k = 0.35 + 0.65 * tri;
+                    [scale(base, k); 3]
+                }
             }
             PageId::Focus => {
                 if self.focus.finished {
@@ -1074,8 +1121,10 @@ mod tests {
     #[test]
     fn test_push_notification_jumps_to_host_page() {
         let mut app = DeskPodApp::demo_populated();
+        app.notifications.clear();
         app.page = PageId::Desk;
         app.push_notification(HostNotification {
+            id: Some("ci:main".into()),
             title: "CI PASS".into(),
             msg: "Firmware green".into(),
             progress: Some(100),
@@ -1085,6 +1134,63 @@ mod tests {
         });
         assert_eq!(app.page, PageId::Host);
         assert_eq!(app.active_notification().unwrap().title, "CI PASS");
+    }
+
+    #[test]
+    fn test_multi_agent_upsert_priority_and_per_led_radar() {
+        let mut app = DeskPodApp::demo_populated();
+        app.notifications.clear();
+        app.page = PageId::Host;
+
+        app.push_notification(HostNotification {
+            id: Some("codex:web".into()),
+            title: "CODEX".into(),
+            msg: "Done".into(),
+            progress: Some(100),
+            level: NotifyLevel::Success,
+            rgb: None,
+            time_label: "18:00".into(),
+        });
+        app.push_notification(HostNotification {
+            id: Some("agy:deskpod".into()),
+            title: "AGY".into(),
+            msg: "Running 30%".into(),
+            progress: Some(30),
+            level: NotifyLevel::Running,
+            rgb: None,
+            time_label: "18:01".into(),
+        });
+        // Upsert agy:deskpod in place -> still only 2 cards!
+        app.push_notification(HostNotification {
+            id: Some("agy:deskpod".into()),
+            title: "AGY".into(),
+            msg: "Waiting approval".into(),
+            progress: Some(80),
+            level: NotifyLevel::Waiting,
+            rgb: None,
+            time_label: "18:02".into(),
+        });
+        app.push_notification(HostNotification {
+            id: Some("claude:api".into()),
+            title: "CLAUDE".into(),
+            msg: "Build failed".into(),
+            progress: None,
+            level: NotifyLevel::Error,
+            rgb: None,
+            time_label: "18:03".into(),
+        });
+
+        assert_eq!(app.notifications.len(), 3);
+        // Priority order: ERR > WAIT > DONE
+        assert_eq!(app.notifications[0].id.as_deref(), Some("claude:api"));
+        assert_eq!(app.notifications[1].id.as_deref(), Some("agy:deskpod"));
+        assert_eq!(app.notifications[2].id.as_deref(), Some("codex:web"));
+
+        // 3 LEDs show distinct colors (Red > Amber > Green)
+        let leds = app.compute_rgb(500);
+        assert!(leds[0][0] > leds[0][1] && leds[0][0] > leds[0][2]); // Red
+        assert!(leds[1][0] > leds[1][2] && leds[1][1] > leds[1][2]); // Amber
+        assert!(leds[2][1] > leds[2][0] && leds[2][1] > leds[2][2]); // Green
     }
 
     #[test]
