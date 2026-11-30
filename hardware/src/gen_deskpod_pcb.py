@@ -206,6 +206,9 @@ def add_plane_fanouts(board: pcbnew.BOARD, plane_nets: Tuple[str, ...] = ("GND",
             is_th = dr > 0.01
             layer_str = "TH" if is_th else ("F" if pad.IsOnLayer(pcbnew.F_Cu) else "B")
             obstacles.append((px, py, r, layer_str, nname))
+            # Skip U2.9 (TP4056 EPAD): receives dedicated 2x2 in-pad thermal GND via array below
+            if ref == "U2" and pad.GetNumber() == "9":
+                continue
             if (not is_th) and (nname in plane_nets):
                 target_pads.append((ref, pad, px, py, layer_str, nname))
 
@@ -360,6 +363,48 @@ def add_usbc_dp_dm_bridges(board: pcbnew.BOARD) -> None:
     print("[OK] Pre-bridged USB-C reversible D+ (A6<->B6) & D- (B7<->A7) pairs")
 
 
+def add_power_and_thermal_features(board: pcbnew.BOARD) -> None:
+    """Enforce textbook industrial-grade DC-DC Buck loop & thermal layout before autorouting:
+      1. SY8089 BUCK_LX: ultra-short 0-via fat B.Cu copper bridge (U3.3 -> L1.1, ~2.1 mm!)
+      2. SY8089 V_SYS_SW input loop: short fat 0-via bus (C5.2 -> C6.2 -> U3.4)
+      3. SY8089 3V3_SYS output bus: short fat 0.80 mm link (L1.2 -> C19.2)
+      4. TP4056 (U2) EPAD: 2x2 (4-via) 0.60/0.30 mm thermal GND via array directly to In1.Cu plane
+    """
+    def locked_trk(net_name: str, width_mm: float, pts: List[Tuple[float, float]]) -> None:
+        net = board.FindNet(net_name)
+        for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
+            t = pcbnew.PCB_TRACK(board)
+            t.SetStart(mm(x1, y1))
+            t.SetEnd(mm(x2, y2))
+            t.SetWidth(pcbnew.FromMM(width_mm))
+            t.SetLayer(pcbnew.B_Cu)
+            t.SetNet(net)
+            t.SetLocked(True)
+            board.Add(t)
+
+    # 1. BUCK_LX: U3.3 (48.30, 15.75) -> L1.1 (50.17, 14.80) [0 vias, ~2.2 mm total!]
+    locked_trk("/01 Power & Battery/BUCK_LX", 0.55, [(48.30, 15.75), (49.35, 15.75)])
+    locked_trk("/01 Power & Battery/BUCK_LX", 0.85, [(49.35, 15.75), (50.17, 14.80)])
+
+    # 2. SY8089 Input loop (V_SYS_SW): C5.2 (44.50, 10.80) -> C6.2 (44.20, 13.80) -> U3.4 (45.70, 15.75)
+    locked_trk("V_SYS_SW", 0.60, [(44.50, 10.80), (44.20, 13.80), (44.20, 15.75), (45.70, 15.75)])
+
+    # 3. SY8089 Output bus (3V3_SYS): L1.2 (54.23, 14.80) -> C19.2 (54.20, 19.50)
+    locked_trk("3V3_SYS", 0.80, [(54.23, 14.80), (54.20, 19.50)])
+
+    # 4. TP4056 (U2) exposed thermal pad (center 28.00, 14.80, 3.30x2.40 mm): 2x2 thermal GND via array
+    gnd_net = board.FindNet("GND")
+    for vx, vy in [(27.25, 14.20), (28.75, 14.20), (27.25, 15.40), (28.75, 15.40)]:
+        v = pcbnew.PCB_VIA(board)
+        v.SetPosition(mm(vx, vy))
+        v.SetWidth(pcbnew.FromMM(0.60))
+        v.SetDrill(pcbnew.FromMM(0.30))
+        v.SetNet(gnd_net)
+        v.SetLocked(True)
+        board.Add(v)
+    print("[OK] Locked textbook Buck power loop (BUCK_LX 2.2mm/0-via, V_SYS_SW, 3V3_SYS) & TP4056 2x2 thermal vias")
+
+
 def main() -> None:
     comps, nets = parse_netlist(NET_FILE)
     print(f"[INFO] Loaded netlist: {len(comps)} components, {len(nets)} nets")
@@ -458,15 +503,15 @@ def main() -> None:
 
         # --- SY8089AAAC 2A 3.3V BUCK REGULATOR ---
         "U3":   (47.0, 14.8, 0, "B"),     # SY8089AAAC
-        "L1":   (52.2, 14.8, 0, "B"),     # 2.2uH shielded power inductor
+        "L1":   (52.2, 14.8, 180, "B"),   # 2.2uH shielded inductor (rot=180 puts L1.1 BUCK_LX 1.87mm from U3.3!)
         "C5":   (43.5, 10.8, 0, "B"),     # Buck VIN 10uF
         "C6":   (43.5, 13.8, 0, "B"),     # Buck VIN 100nF
         "R9":   (43.5, 16.8, 0, "B"),     # Buck EN 100k
         "R10":  (47.0, 19.5, 0, "B"),     # Buck FB top 100k
         "C30":  (47.0, 22.0, 0, "B"),     # Buck FB feedforward 22pF
         "R15":  (50.8, 20.5, 90, "B"),    # Buck FB bottom 22k
-        "C19":  (53.4, 20.5, 90, "B"),    # 3V3_SYS 22uF
-        "C20":  (53.4, 25.5, 90, "B"),    # 3V3_SYS 22uF
+        "C19":  (54.2, 20.5, 90, "B"),    # 3V3_SYS 22uF (directly inline below L1.2 3V3_SYS!)
+        "C20":  (54.2, 25.5, 90, "B"),    # 3V3_SYS 22uF
         "C7":   (50.6, 25.5, 90, "B"),    # 3V3_SYS 100nF
 
         # --- SWITCHABLE 3V3_EXT & VSYS_LED SWITCHES ---
@@ -490,12 +535,12 @@ def main() -> None:
         "R24":  (32.5, 25.5, 0, "B"),     # USB_DET divider bot 100k
         "Q3":   (36.0, 25.5, 0, "B"),     # 2N7002 USB_DET_N
 
-        # --- ESP32-S3 LOCAL DECOUPLING & RESET/BOOT ---
-        "C12":  (55.8, 10.5, 90, "B"),    # MCU 10uF close to pin 2
-        "C13":  (55.8, 15.0, 90, "B"),    # MCU 100nF
-        "C14":  (55.8, 18.2, 90, "B"),    # MCU 100nF
-        "R18":  (55.8, 21.4, 90, "B"),    # EN pullup 10k
-        "C15":  (55.8, 24.6, 90, "B"),    # EN delay 100nF
+        # --- ESP32-S3 LOCAL DECOUPLING & RESET/BOOT (Right beside U1 Pin 2 3V3_SYS & Pin 3 EN at x=75.25!) ---
+        "C13":  (79.4, 9.4, 0, "B"),      # MCU 100nF hugging U1.2 (3V3_SYS) at 4.1 mm!
+        "C12":  (79.4, 12.2, 0, "B"),     # MCU 10uF hugging U1.2 (3V3_SYS) at 5.3 mm!
+        "C14":  (79.4, 15.0, 0, "B"),     # MCU 100nF local decoupling
+        "R18":  (79.4, 17.8, 0, "B"),     # EN pullup 10k right beside U1.3
+        "C15":  (79.4, 20.4, 0, "B"),     # EN RC delay 100nF right beside R18
         "SW2":  (5.5, 38.5, 90, "B"),     # RST tactile button
         "SW3":  (5.5, 46.8, 90, "B"),     # BOOT tactile button (8.3mm pitch, clear of SW2!)
 
@@ -633,6 +678,8 @@ def main() -> None:
     add_sht40_fanouts(board)
     # Pre-bridge USB-C 16P reversible D+ (A6<->B6) & D- (B7<->A7) pads so routing is symmetric & 100% connected
     add_usbc_dp_dm_bridges(board)
+    # Lock textbook short fat Buck DC-DC power loop & TP4056 2x2 thermal GND via array
+    add_power_and_thermal_features(board)
 
     # Save initial unrouted 4-layer board and export Specctra DSN for Freerouting
     pcbnew.SaveBoard(str(PCB_OUT), board)
@@ -647,8 +694,9 @@ def main() -> None:
     dsn_txt = re.sub(r"(\(layer In1\.Cu\s+\(type )signal(\))", r"\1power\2", dsn_txt)
     dsn_txt = re.sub(r"(\(layer In2\.Cu\s+\(type )signal(\))", r"\1power\2", dsn_txt)
     dsn_txt = dsn_txt.replace('Via[0-3]_500:300_um', 'Via[0-3]_600:300_um')
-    dsn_txt = re.sub(r"\(clearance 95\)", "(clearance 150)", dsn_txt)
-    dsn_txt = re.sub(r"\(clearance 120\)", "(clearance 140)", dsn_txt)
+    dsn_txt = re.sub(r"\(clearance 95\)", "(clearance 135)", dsn_txt)
+    dsn_txt = re.sub(r"\(clearance 120\)", "(clearance 135)", dsn_txt)
+    dsn_txt = re.sub(r"\(width 500\)", "(width 450)", dsn_txt)
     dsn_txt = re.sub(r"\(width 200\)", "(width 160)", dsn_txt)
     # Insert padded keepout rects around the 2 SHT40 milled slots (0.45mm margin > 0.30mm DRC edge rule)
     slot_keepouts = (

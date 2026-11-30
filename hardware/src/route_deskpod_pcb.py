@@ -141,7 +141,7 @@ def main() -> None:
     print("[2/5] Running Freerouting 1.9.0 (In1/In2 locked as unbroken planes)...")
     if SES_FILE.exists():
         SES_FILE.unlink()
-    cmd = ["java", "-jar", str(FREEROUTING_JAR), "-de", str(DSN_FILE), "-do", str(SES_FILE), "-mp", "65", "-mt", "0", "-da"]
+    cmd = ["java", "-jar", str(FREEROUTING_JAR), "-de", str(DSN_FILE), "-do", str(SES_FILE), "-mp", "80", "-mt", "0", "-da"]
     if not os.environ.get("DISPLAY") and shutil.which("xvfb-run"):
         cmd = ["xvfb-run", "-a"] + cmd
     subprocess.run(cmd, check=True)
@@ -156,22 +156,8 @@ def main() -> None:
     pcbnew.ZONE_FILLER(board).Fill(board.Zones())
     pcbnew.SaveBoard(str(PCB_FILE), board)
 
-    print("[4/5] Running post-route DRC & completing SHT40 fine-pitch escape if needed...")
+    print("[4/5] Running post-route DRC verification...")
     drc = run_drc()
-    unconn = drc.get("unconnected_items", [])
-    unconn_nets = set()
-    for item in unconn:
-        for it in item.get("items", []):
-            desc = it.get("description", "")
-            for net_candidate in ("3V3_EXT", "I2C_SDA", "I2C_SCL"):
-                if f"[{net_candidate}]" in desc:
-                    unconn_nets.add(net_candidate)
-    if unconn_nets:
-        board = pcbnew.LoadBoard(str(PCB_FILE))
-        if finish_sht40_escape(board, unconn_nets):
-            pcbnew.ZONE_FILLER(board).Fill(board.Zones())
-            pcbnew.SaveBoard(str(PCB_FILE), board)
-            drc = run_drc()
 
     print("[5/5] Final DRC verification...")
     errors = [v for v in drc.get("violations", []) if v.get("severity") == "error"]

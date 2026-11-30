@@ -913,6 +913,8 @@ def main() -> None:
                 {"clearance": 0.12, "diff_pair_gap": 0.15, "diff_pair_width": 0.2, "name": "USB_DIFF", "track_width": 0.2, "via_diameter": 0.6, "via_drill": 0.3},
             ],
             "netclass_assignments": {
+                "/01 Power & Battery/BUCK_LX": ["Power"],
+                "/01 Power & Battery/V_SYS": ["Power"],
                 "3V3_EXT": ["Power"], "3V3_SYS": ["Power"], "GND": ["Power"],
                 "VBUS_5V": ["Power"], "VSYS_LED": ["Power"], "V_BAT": ["Power"],
                 "V_SYS": ["Power"], "V_SYS_SW": ["Power"],
