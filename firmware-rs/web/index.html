@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DeskPod V1.0 — Web Console</title>
+<style>
+  :root{--bg:#0a0c10;--card:#141820;--hi:#1e2430;--bd:#262e3d;--fg:#f4f6fa;--mut:#7b889c;--org:#ff5a1f;--cyn:#38bdf8;--grn:#22c55e;--red:#ef4444}
+  *{box-sizing:border-box;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  body{margin:0;background:var(--bg);color:var(--fg);padding:20px;max-width:860px;margin-inline:auto}
+  header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--bd);padding-bottom:14px;margin-bottom:20px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;letter-spacing:1.5px}
+  .dot{width:10px;height:10px;border-radius:2px;background:var(--org)}
+  .pill{font-size:12px;padding:4px 10px;border-radius:99px;border:1px solid var(--bd);background:var(--card);color:var(--cyn)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:16px}
+  .card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:16px}
+  .card h2{margin:0 0 12px;font-size:13px;letter-spacing:1px;color:var(--org);text-transform:uppercase;display:flex;justify-content:space-between}
+  label{display:block;font-size:11px;color:var(--mut);margin:8px 0 4px;text-transform:uppercase}
+  input,select{width:100%;padding:8px 10px;border-radius:6px;border:1px solid var(--bd);background:var(--bg);color:var(--fg);font-size:13px}
+  input:focus,select:focus{outline:none;border-color:var(--org)}
+  .row{display:flex;gap:8px;align-items:center}
+  .row>*{flex:1}
+  button{background:var(--org);color:#fff;border:none;border-radius:6px;padding:9px 14px;font-weight:700;font-size:12px;letter-spacing:.8px;cursor:pointer;text-transform:uppercase}
+  button.sec{background:var(--hi);border:1px solid var(--bd);color:var(--fg)}
+  button.danger{background:#2d1619;border:1px solid var(--red);color:var(--red);padding:5px 9px}
+  .list{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+  .item{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:var(--bg);border:1px solid var(--bd);border-radius:6px;font-size:12px}
+  .item.active{border-color:var(--org)}
+  .checks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .chk{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--fg);background:var(--bg);padding:8px;border:1px solid var(--bd);border-radius:6px}
+  .chk input{width:auto;margin:0}
+  .toast{position:fixed;right:20px;bottom:20px;background:var(--card);border:1px solid var(--grn);color:var(--grn);padding:10px 16px;border-radius:8px;font-size:12px;display:none}
+  .actions{margin-top:20px;display:flex;gap:12px;justify-content:flex-end}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="dot"></span>DESKPOD V1.0 <span style="color:var(--mut);font-size:12px">LOCAL CONSOLE</span></div>
+  <div class="pill" id="statPill">CONNECTING...</div>
+</header>
+
+<div class="grid">
+  <section class="card">
+    <h2>1. Weather Cities <span>Open-Meteo</span></h2>
+    <div class="list" id="cityList"></div>
+    <label>Search & Add City (Online Geocoding or Manual)</label>
+    <div class="row">
+      <input id="citySearch" placeholder="e.g. Fuzhou / Tokyo / 福州">
+      <button class="sec" style="flex:0 0 auto" onclick="searchCity()">Search</button>
+    </div>
+    <div class="list" id="searchResults"></div>
+    <div class="row" style="margin-top:8px">
+      <input id="mName" placeholder="NAME (e.g. BEIJING)">
+      <input id="mLat" placeholder="LAT" type="number" step="0.0001">
+      <input id="mLon" placeholder="LON" type="number" step="0.0001">
+      <button class="sec" style="flex:0 0 auto" onclick="addManualCity()">Add</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>2. Wi-Fi & Display <span>Flash NVS</span></h2>
+    <div class="row">
+      <div><label>Wi-Fi SSID</label><input id="wifiSsid" placeholder="Studio-5G"></div>
+      <div><label>Wi-Fi Password</label><input id="wifiPass" type="password" placeholder="••••••••"></div>
+    </div>
+    <div class="row">
+      <div><label>mDNS Hostname</label><input id="hostname" placeholder="deskpod"></div>
+      <div><label>RGB Bar Mode</label>
+        <select id="rgbMode"><option value="auto">AUTO (Smart)</option><option value="solid">SOLID</option><option value="off">OFF</option></select>
+      </div>
+    </div>
+    <div class="row">
+      <div><label>USB Brightness (%)</label><input id="blUsb" type="number" min="10" max="100"></div>
+      <div><label>Battery Brightness (%)</label><input id="blBat" type="number" min="10" max="100"></div>
+      <div><label>Auto Sleep (min)</label><input id="sleepMin" type="number" min="1" max="120"></div>
+    </div>
+    <label>Enabled Pages (Short-Press EC11 Cycle)</label>
+    <div class="checks">
+      <label class="chk"><input type="checkbox" id="pgHost"> HOST / AI</label>
+      <label class="chk"><input type="checkbox" id="pgFocus"> FOCUS Timer</label>
+      <label class="chk"><input type="checkbox" id="pgDeck"> DECK USB HID</label>
+      <label class="chk"><input type="checkbox" id="pgInfo"> INFO Weather/FX</label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>3. DECK USB HID & Knob <span>Profile #1</span></h2>
+    <label>Active Profile</label>
+    <select id="deckProf" onchange="renderDeckEditor()"></select>
+    <label>EC11 Rotary Knob Mapping</label>
+    <select id="knobMode" onchange="updateDeckKnob()">
+      <option value="volume">VOLUME (System Volume -/+)</option>
+      <option value="scroll">SCROLL (Page/Code Up/Down)</option>
+      <option value="zoom">ZOOM (Ctrl + Mouse Wheel)</option>
+      <option value="seek">SEEK (Left / Right Arrow)</option>
+      <option value="tabs">TABS (Ctrl+Shift+Tab / Ctrl+Tab)</option>
+      <option value="disabled">DISABLED (No HID on Turn)</option>
+    </select>
+    <div id="deckKeys" style="margin-top:8px"></div>
+  </section>
+
+  <section class="card">
+    <h2>4. Live AI / Build Webhook Test <span>POST /api/notify</span></h2>
+    <label>Card Title</label>
+    <input id="nTitle" value="CLAUDE AGENT">
+    <label>Message</label>
+    <input id="nMsg" value="PR #42 tests green. Waiting for deploy approval.">
+    <div class="row">
+      <div><label>Progress (0-100, blank=none)</label><input id="nProg" type="number" min="0" max="100" value="90"></div>
+      <div><label>Level</label>
+        <select id="nLevel"><option value="running">RUNNING (Cyan)</option><option value="waiting" selected>WAITING (Amber)</option><option value="success">SUCCESS (Green)</option><option value="error">ERROR (Red)</option></select>
+      </div>
+    </div>
+    <div style="margin-top:12px"><button onclick="sendNotify()">Push Card To DeskPod Screen</button></div>
+  </section>
+</div>
+
+<div class="actions">
+  <button class="sec" onclick="loadAll()">Reload</button>
+  <button onclick="saveConfig()">Save Config To Device</button>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+let cfg = null;
+const $ = id => document.getElementById(id);
+function showToast(msg, ok=true){
+  const t=$('toast'); t.textContent=msg;
+  t.style.borderColor=ok?'var(--grn)':'var(--red)';
+  t.style.color=ok?'var(--grn)':'var(--red)';
+  t.style.display='block'; setTimeout(()=>t.style.display='none',2600);
+}
+async function loadAll(){
+  const [cRes, sRes] = await Promise.all([fetch('/api/config'), fetch('/api/status')]);
+  cfg = await cRes.json();
+  const st = await sRes.json();
+  $('statPill').textContent = `${st.indoor_temp_c.toFixed(1)}C · ${st.indoor_rh_pct.toFixed(0)}%RH · ${st.usb_present?'USB':'BAT'} ${st.soc_pct}%`;
+  $('wifiSsid').value = cfg.wifi_ssid || '';
+  $('wifiPass').value = cfg.wifi_pass || '';
+  $('hostname').value = cfg.hostname || 'deskpod';
+  $('rgbMode').value = cfg.rgb_mode || 'auto';
+  $('blUsb').value = cfg.brightness_usb;
+  $('blBat').value = cfg.brightness_bat;
+  $('sleepMin').value = cfg.auto_sleep_min;
+  $('pgHost').checked = cfg.visible_pages.host;
+  $('pgFocus').checked = cfg.visible_pages.focus;
+  $('pgDeck').checked = cfg.visible_pages.deck;
+  $('pgInfo').checked = cfg.visible_pages.info;
+  renderCities();
+  const sel = $('deckProf'); sel.innerHTML='';
+  cfg.deck_profiles.forEach((p,i)=>{
+    const o=document.createElement('option'); o.value=i; o.textContent=`#${i+1} ${p.name}`;
+    if(i===cfg.active_deck_profile) o.selected=true; sel.appendChild(o);
+  });
+  renderDeckEditor();
+}
+function renderCities(){
+  const el = $('cityList'); el.innerHTML='';
+  cfg.cities.forEach((c,i)=>{
+    const div=document.createElement('div');
+    div.className='item'+(i===cfg.active_city_idx?' active':'');
+    div.innerHTML=`<div><b>${c.name}</b> <span style="color:var(--mut)">(${c.lat.toFixed(2)}, ${c.lon.toFixed(2)})</span></div>
+      <div style="display:flex;gap:6px">
+        <button class="sec" style="padding:4px 8px" onclick="cfg.active_city_idx=${i};renderCities()">Active</button>
+        ${cfg.cities.length>1?`<button class="danger" onclick="cfg.cities.splice(${i},1);cfg.active_city_idx=0;renderCities()">Del</button>`:''}
+      </div>`;
+    el.appendChild(div);
+  });
+}
+function addManualCity(){
+  const name=$('mName').value.trim().toUpperCase();
+  const lat=parseFloat($('mLat').value), lon=parseFloat($('mLon').value);
+  if(!name||isNaN(lat)||isNaN(lon)) return showToast('Fill Name, Lat, Lon',false);
+  cfg.cities.push({name,lat,lon}); $('mName').value=''; $('mLat').value=''; $('mLon').value='';
+  renderCities(); showToast('Added '+name+' (click Save)');
+}
+async function searchCity(){
+  const q=$('citySearch').value.trim(); if(!q) return;
+  const el=$('searchResults'); el.innerHTML='<div class="item">Searching Open-Meteo...</div>';
+  try{
+    const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=4&language=en&name='+encodeURIComponent(q));
+    const j=await r.json(); el.innerHTML='';
+    (j.results||[]).forEach(x=>{
+      const nm=x.name.toUpperCase().replace(/[^A-Z0-9 .\-]/g,'').slice(0,14)||'CITY';
+      const d=document.createElement('div'); d.className='item';
+      d.innerHTML=`<span><b>${nm}</b> (${x.country_code||''}, ${x.latitude.toFixed(2)}, ${x.longitude.toFixed(2)})</span>
+        <button class="sec" style="padding:4px 9px" onclick='cfg.cities.push({name:${JSON.stringify(nm)},lat:${x.latitude},lon:${x.longitude}});renderCities();showToast("Added "+${JSON.stringify(nm)})'>+ Add</button>`;
+      el.appendChild(d);
+    });
+    if(!(j.results||[]).length) el.innerHTML='<div class="item">No matches found</div>';
+  }catch(e){ el.innerHTML='<div class="item">Offline — use manual Name/Lat/Lon below</div>'; }
+}
+function renderDeckEditor(){
+  const idx=parseInt($('deckProf').value,10)||0;
+  cfg.active_deck_profile=idx;
+  const p=cfg.deck_profiles[idx];
+  $('knobMode').value=p.knob_mode;
+  const box=$('deckKeys'); box.innerHTML='';
+  p.keys.forEach((k,ki)=>{
+    const r=document.createElement('div'); r.className='row'; r.style.marginBottom='6px';
+    r.innerHTML=`<input value="${k.label}" placeholder="K${ki+1} Label" onchange="cfg.deck_profiles[${idx}].keys[${ki}].label=this.value.toUpperCase()">
+      <input value="${k.combo}" placeholder="Hint" onchange="cfg.deck_profiles[${idx}].keys[${ki}].combo=this.value.toUpperCase()">
+      <input value="${k.action}" placeholder="Action" onchange="cfg.deck_profiles[${idx}].keys[${ki}].action=this.value">`;
+    box.appendChild(r);
+  });
+}
+function updateDeckKnob(){
+  const idx=parseInt($('deckProf').value,10)||0;
+  cfg.deck_profiles[idx].knob_mode=$('knobMode').value;
+}
+async function saveConfig(){
+  cfg.wifi_ssid=$('wifiSsid').value.trim();
+  cfg.wifi_pass=$('wifiPass').value;
+  cfg.hostname=$('hostname').value.trim()||'deskpod';
+  cfg.rgb_mode=$('rgbMode').value;
+  cfg.brightness_usb=parseInt($('blUsb').value,10)||80;
+  cfg.brightness_bat=parseInt($('blBat').value,10)||40;
+  cfg.auto_sleep_min=parseInt($('sleepMin').value,10)||15;
+  cfg.visible_pages={host:$('pgHost').checked,focus:$('pgFocus').checked,deck:$('pgDeck').checked,info:$('pgInfo').checked};
+  const r=await fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(cfg)});
+  if(r.ok){ showToast('Config saved & applied live!'); loadAll(); } else { showToast('Save failed',false); }
+}
+async function sendNotify(){
+  const pRaw=$('nProg').value.trim();
+  const payload={title:$('nTitle').value.trim(),msg:$('nMsg').value.trim(),progress:pRaw===''?null:parseInt(pRaw,10),level:$('nLevel').value};
+  const r=await fetch('/api/notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  if(r.ok) showToast('Notification pushed to DeskPod!'); else showToast('Notify failed',false);
+}
+loadAll();
+</script>
+</body>
+</html>

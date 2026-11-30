@@ -80,6 +80,46 @@ def main() -> int:
     out_h.parent.mkdir(parents=True, exist_ok=True)
     out_h.write_text("\n".join(lines), encoding="utf-8")
     print(f"[OK] Generated {out_h.relative_to(root)} ({len(seen_gpios)} pins verified, 0 conflicts)")
+
+    # Also generate Rust Single Source of Truth pin contract for firmware-rs/
+    out_rs = root / "firmware-rs" / "deskpod-core" / "src" / "pins.rs"
+    rs_lines = [
+        "// AUTO-GENERATED FILE — DO NOT EDIT MANUALLY!",
+        "// Source of truth: spec/pins.yaml (regenerate via `make sync-pins`)",
+        "#![allow(dead_code)]",
+        "",
+        f'pub const DESKPOD_HW_REV: &str = "{data["project"]["hw_revision"]}";',
+        f'pub const DESKPOD_MCU: &str = "{data["project"]["mcu"]}";',
+        "",
+        "// --- GPIO Pin Definitions ---",
+    ]
+    for pin in data.get("pins", []):
+        gpio = int(pin["gpio"])
+        macro = pin["macro"]
+        net = pin["net"]
+        notes = pin.get("notes", "")
+        rs_lines.append(f"pub const {macro}: u8 = {gpio}; // {net}: {notes}")
+
+    rs_lines.append("")
+    rs_lines.append("// --- I2C Device Addresses ---")
+    for dev in data.get("buses", {}).get("i2c0", {}).get("devices", []):
+        addr = str(dev.get("addr_hex", ""))
+        if addr.startswith("0x"):
+            cname = dev["name"].upper().replace("-", "_")
+            rs_lines.append(f"pub const I2C_ADDR_{cname}: u8 = {addr}; // {dev.get('notes', '')}")
+
+    rs_lines.append("")
+    rs_lines.append("// --- Compile-Time Safety Guardrails (ESP32-S3-WROOM-1-N16R8) ---")
+    rs_lines.append("const _: () = {")
+    for rgpio in sorted(reserved):
+        for macro in sorted(seen_macros):
+            rs_lines.append(f"    assert!({macro} != {rgpio});")
+    rs_lines.append("};")
+    rs_lines.append("")
+
+    out_rs.parent.mkdir(parents=True, exist_ok=True)
+    out_rs.write_text("\n".join(rs_lines), encoding="utf-8")
+    print(f"[OK] Generated {out_rs.relative_to(root)} ({len(seen_gpios)} pins verified, 0 conflicts)")
     return 0
 
 

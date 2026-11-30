@@ -7,7 +7,7 @@ OUT_DIR   := build
 SCH_FILE  := $(firstword $(wildcard $(KICAD_DIR)/*.kicad_sch))
 PCB_FILE  := $(firstword $(wildcard $(KICAD_DIR)/*.kicad_pcb))
 
-.PHONY: help fetch-part fetch-all-parts sync-pins erc drc check step render release enclosure fw-test fw-build fw-flash fw-hwtest-build fw-hwtest-flash fw-monitor clean
+.PHONY: help fetch-part fetch-all-parts sync-pins erc drc check step render release enclosure fw-test fw-build fw-flash fw-hwtest-build fw-hwtest-flash fw-monitor rs-test rs-check rs-sim rs-render clean
 
 help: ## 显示可用硬件 CI 命令
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -79,6 +79,18 @@ fw-hwtest-flash: sync-pins ## 首板上电烧录 11 步逐项硬件自检固件
 
 fw-monitor: ## 打开 115200 USB-CDC 串口监视器进行 Bring-up 自检
 	~/.local/bin/pio device monitor -d firmware -b 115200
+
+rs-test: sync-pins ## 运行 Rust 正式固件核心库单元测试 (cargo test)
+	cargo test --manifest-path firmware-rs/Cargo.toml
+
+rs-check: sync-pins ## 运行 Rust 静态检查与 Clippy 零警告门禁
+	cargo clippy --manifest-path firmware-rs/Cargo.toml --all-targets -- -D warnings
+
+rs-sim: sync-pins ## 启动 Linux 桌面交互模拟器 + 本地 Web 配置门户 (http://127.0.0.1:8088)
+	cargo run --manifest-path firmware-rs/Cargo.toml -p deskpod-sim
+
+rs-render: sync-pins ## 离线导出全部 6 个页面的 1:1 像素渲染图到 build/ui-preview/
+	cargo run --manifest-path firmware-rs/Cargo.toml -p deskpod-sim -- --render-all build/ui-preview
 
 clean: ## 清理临时构建输出
 	rm -rf $(OUT_DIR)

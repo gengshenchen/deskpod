@@ -1,0 +1,9 @@
+[package]
+name = "deskpod-ui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+deskpod-core = { path = "../deskpod-core" }
+embedded-graphics = "0.8"
