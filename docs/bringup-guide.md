@@ -50,18 +50,16 @@ ESP32-S3 自带原生 USB（`GPIO19/20`），在电脑插上后应能看到 `/de
   1. 用卡针按住背面 **`BOOT (SW3)`** 不放；
   2. 短按一下 **`RST (SW2)`**；
   3. 松开 **`BOOT (SW3)`** → 芯片强制进入 ROM USB 下载模式，电脑立刻出现 `/dev/ttyACM0`。
-- **一键编译与烧录**：
+- **一键编译与烧录（强烈建议首板先刷 11 步专用硬件验收固件 `deskpod_hwtest`！）**：
   ```bash
   cd ~/work/hardware/deskpod
-  make fw-build          # 编译 ESP32-S3 N16R8 固件（16MB Flash + 8MB Octal PSRAM）
-  make fw-flash          # 通过原生 USB-C 烧录
-  make fw-monitor        # 打开 115200 串口终端查看 Bring-up 自检报告
+  # ① 首次拿到新板：先刷 11 步逐项硬件验证固件（覆盖 PSRAM读写/电源轨/SHT40/RGB/屏幕/3键/EC11/16P总线/Wi-Fi射频/休眠）
+  make fw-hwtest-flash && make fw-monitor
+
+  # ② 全部 11 项硬件验证 PASS 后，再刷正式版控制台固件：
+  make fw-flash && make fw-monitor
   ```
-- 烧录完成后按一下 `RST (SW2)`，串口应立刻打印 `[SELFTEST]` 报告：
-  - `1. Flash / PSRAM : 16 MB Flash, PSRAM=OK (8192 KB) -> PASS`
-  - `2. Power Path    : V_SYS_SW=~4650 mV, USB=PLUGGED -> PASS`
-  - `4. I2C0 Bus Scan : 1 device(s): 0x45`
-  - `5. SHT40 (0x45)  : T=25.xx C, RH=50.x% -> PASS`
+- 烧录 `deskpod_hwtest` 后按一下 `RST (SW2)`，串口会自动按 `[TEST 01/11]` → `[TEST 11/11]` 引导你逐项验证并打印 `PASS / FAIL` 总成绩单（未插屏幕前仅用串口也能跑完前 4 项！）。
 
 ---
 

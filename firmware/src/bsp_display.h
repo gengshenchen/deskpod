@@ -34,6 +34,12 @@ class DisplayBsp {
   void setBacklight(uint8_t pct);
   void render(const UiSnapshot& snap);
 
+  // Hardware Bring-up Qualification Test helpers (used by deskpod_hwtest)
+  void fillTestColor(uint32_t rgb888, const char* label);
+  void renderHwTestStep(uint8_t step_num, uint8_t total_steps, const char* title,
+                        const char* line1, const char* line2, const char* hint, int8_t status);
+  void renderHwTestSummary(const char* const* names, const int8_t* results, size_t count);
+
  private:
   bool ready_ = false;
   uint8_t bl_pct_ = 0;

@@ -7,7 +7,7 @@ OUT_DIR   := build
 SCH_FILE  := $(firstword $(wildcard $(KICAD_DIR)/*.kicad_sch))
 PCB_FILE  := $(firstword $(wildcard $(KICAD_DIR)/*.kicad_pcb))
 
-.PHONY: help fetch-part fetch-all-parts sync-pins erc drc check step render release enclosure fw-test fw-build fw-flash fw-monitor clean
+.PHONY: help fetch-part fetch-all-parts sync-pins erc drc check step render release enclosure fw-test fw-build fw-flash fw-hwtest-build fw-hwtest-flash fw-monitor clean
 
 help: ## 显示可用硬件 CI 命令
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -68,8 +68,14 @@ fw-test: sync-pins ## 在本机 Linux 原生运行固件核心算法单元测试
 fw-build: sync-pins ## 编译 ESP32-S3-WROOM-1-N16R8 实机固件 (.bin)
 	~/.local/bin/pio run -d firmware -e deskpod_v0_1
 
-fw-flash: sync-pins ## 通过原生 USB-C 烧录固件到 DeskPod
+fw-flash: sync-pins ## 通过原生 USB-C 烧录正式版固件到 DeskPod
 	~/.local/bin/pio run -d firmware -e deskpod_v0_1 -t upload
+
+fw-hwtest-build: sync-pins ## 编译 11 步逐项硬件自检专用固件 (deskpod_hwtest)
+	~/.local/bin/pio run -d firmware -e deskpod_hwtest
+
+fw-hwtest-flash: sync-pins ## 首板上电烧录 11 步逐项硬件自检固件
+	~/.local/bin/pio run -d firmware -e deskpod_hwtest -t upload
 
 fw-monitor: ## 打开 115200 USB-CDC 串口监视器进行 Bring-up 自检
 	~/.local/bin/pio device monitor -d firmware -b 115200
