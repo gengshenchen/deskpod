@@ -7,7 +7,7 @@ OUT_DIR   := build
 SCH_FILE  := $(firstword $(wildcard $(KICAD_DIR)/*.kicad_sch))
 PCB_FILE  := $(firstword $(wildcard $(KICAD_DIR)/*.kicad_pcb))
 
-.PHONY: help fetch-part fetch-all-parts sync-pins erc drc check step render release enclosure fw-test fw-build fw-flash fw-hwtest-build fw-hwtest-flash fw-monitor rs-test rs-check rs-sim rs-render rs-esp-build rs-esp-flash clean
+.PHONY: help fetch-part fetch-all-parts sync-pins erc drc check step render release lceda-zip enclosure fw-test fw-build fw-flash fw-hwtest-build fw-hwtest-flash fw-monitor rs-test rs-check rs-sim rs-render rs-esp-build rs-esp-flash clean
 
 help: ## 显示可用硬件 CI 命令
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -58,6 +58,9 @@ render: ## 导出 PCB 顶层/底层 SVG 预览图用于人工与 AI 视觉审查
 
 release: check ## 导出嘉立创 4 层生产制造包 (Gerber + Drill + BOM + CPL + 下单核查清单) 到 releases/v0.1/
 	python3 scripts/export_jlcpcb_release.py
+
+lceda-zip: ## 无损导出隔离版 KiCad 8/9 兼容包供单向导入嘉立创 EDA 专业版 (不动原工程)
+	python3 scripts/export_lceda_kicad_zip.py
 
 enclosure: ## 运行参数化 build123d 外壳脚本并导出三维猴 STEP/STL 及渲染图
 	.venv/bin/python mechanics/enclosure.py
