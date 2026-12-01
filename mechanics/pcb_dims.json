@@ -1,13 +1,13 @@
 {
   "board": {
     "width_mm": 84.0,
-    "height_mm": 58.0,
+    "height_mm": 64.0,
     "thickness_mm": 1.6,
     "corner_radius_mm": 2.5,
     "origin": "top_left_front_view",
     "jlcpcb_aux_origin_mm": [
       0.0,
-      58.0
+      64.0
     ]
   },
   "mounting_holes_m2_5": [
@@ -28,28 +28,28 @@
     {
       "ref": "H3",
       "x_mm": 79.5,
-      "y_mm": 53.5,
+      "y_mm": 59.5,
       "drill_mm": 2.7,
       "role": "corner_br"
     },
     {
       "ref": "H4",
       "x_mm": 4.5,
-      "y_mm": 53.5,
+      "y_mm": 59.5,
       "drill_mm": 2.7,
       "role": "corner_bl"
     },
     {
       "ref": "H5",
       "x_mm": 11.0,
-      "y_mm": 35.0,
+      "y_mm": 38.0,
       "drill_mm": 2.7,
       "role": "backpack_left"
     },
     {
       "ref": "H6",
       "x_mm": 55.0,
-      "y_mm": 35.0,
+      "y_mm": 38.0,
       "drill_mm": 2.7,
       "role": "backpack_right"
     }
@@ -59,22 +59,22 @@
       "header_ref": "J5",
       "header_xy_mm": [
         7.5,
-        11.5
+        14.91
       ],
       "window_center_xy_mm": [
-        31.5,
-        25.0
+        28.5,
+        23.8
       ],
       "window_wh_mm": [
-        32.0,
-        24.5
+        34.0,
+        28.6
       ]
     },
     "ec11_knob": {
       "ref": "ENC1",
       "xy_mm": [
-        70.5,
-        37.0
+        73.0,
+        36.5
       ],
       "shaft_clearance_dia_mm": 8.0,
       "knob_od_mm": 18.0
@@ -83,8 +83,8 @@
       {
         "ref": "K1",
         "xy_mm": [
-          18.0,
-          50.0
+          17.5,
+          52.0
         ],
         "cutout_mm": [
           14.0,
@@ -94,8 +94,8 @@
       {
         "ref": "K2",
         "xy_mm": [
-          37.05,
-          50.0
+          36.55,
+          52.0
         ],
         "cutout_mm": [
           14.0,
@@ -105,8 +105,8 @@
       {
         "ref": "K3",
         "xy_mm": [
-          56.1,
-          50.0
+          55.6,
+          52.0
         ],
         "cutout_mm": [
           14.0,
@@ -120,11 +120,11 @@
         "LED2",
         "LED3"
       ],
-      "y_mm": 8.2,
+      "y_mm": 4.6,
       "xs_mm": [
-        20.5,
+        22.5,
         31.5,
-        42.5
+        40.5
       ]
     }
   },
@@ -141,24 +141,24 @@
       "ref": "SW1",
       "x_mm": 26.5,
       "slot_wh_mm": [
-        7.5,
-        3.5
+        9.0,
+        4.5
       ]
     },
     "qwiic_1": {
       "ref": "J2",
       "x_mm": 37.0,
       "cutout_wh_mm": [
-        7.0,
-        4.5
+        7.4,
+        4.8
       ]
     },
     "qwiic_2": {
       "ref": "J3",
       "x_mm": 47.0,
       "cutout_wh_mm": [
-        7.0,
-        4.5
+        7.4,
+        4.8
       ]
     }
   },
@@ -167,7 +167,7 @@
       "ref": "SW2",
       "xy_mm": [
         5.5,
-        38.5
+        40.0
       ],
       "pinhole_dia_mm": 2.2
     },
@@ -175,7 +175,7 @@
       "ref": "SW3",
       "xy_mm": [
         5.5,
-        46.8
+        48.0
       ],
       "pinhole_dia_mm": 2.2
     }
@@ -194,7 +194,7 @@
       ],
       [
         22.0,
-        46.5
+        44.0
       ]
     ]
   },
@@ -202,16 +202,16 @@
     "header_ref": "J6",
     "header_xy_mm": [
       33.0,
-      35.0
+      38.0
     ],
     "m2_5_mount_holes_xy_mm": [
       [
         11.0,
-        35.0
+        38.0
       ],
       [
         55.0,
-        35.0
+        38.0
       ]
     ],
     "mount_pitch_mm": 44.0
@@ -220,7 +220,7 @@
     "ref": "U5",
     "xy_mm": [
       76.5,
-      50.5
+      53.5
     ],
     "vent_grille_wh_mm": [
       10.0,

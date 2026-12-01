@@ -18,7 +18,7 @@
 		(effects (font (size 2.4 2.4)) (justify left top))
 		(uuid "630cd148-6d0d-5403-b692-df2f27c110a1")
 	)
-	(text "Architecture (4-Layer PCB 76x52 mm, JLCPCB SMT):\n  * 01 Power: USB-C (5.1k CC) + USBLC6 ESD + TP4056 (545mA) + Power Path (SS34/AO3401A)\n              + MSK12C02 Master Switch + SY8089AAAC 2A 3.3V Buck + 3V3_EXT & VSYS_LED Switches\n  * 02 MCU:   ESP32-S3-WROOM-1-N16R8 (16MB Flash, 8MB Octal PSRAM; GPIO35-37/45/46 NC)\n  * 03 IO:    1.69-inch IPS (ST7789) + EC11 Knob + 3x Kailh Keys + 3x WS2812C + SHT40 (0x45)\n              + Dual Qwiic + Rear Standardized 16-Pin Backpack Bus (I2S/SPI/UART/I2C)" (exclude_from_sim no) (at 20.32 30.48 0)
+	(text "Architecture (4-Layer PCB 84x64 mm, JLCPCB Fab / DIY Hand-Solder):\n  * 01 Power: USB-C (5.1k CC) + USBLC6 ESD + TP4056 (545mA) + Power Path (SS34/AO3401A)\n              + MSK12C02->Q6(AO3401A 4A) Master Switch + SY8089AAAC 2A Buck + 3V3_EXT & VSYS_LED\n  * 02 MCU:   ESP32-S3-WROOM-1-N16R8 (16MB Flash, 8MB Octal PSRAM; GPIO35-37/45/46 NC)\n  * 03 IO:    1.69-inch IPS (ST7789) + EC11 Knob + 3x MX 5-Pin Keys + 3x WS2812C + SHT40 (0x45)\n              + Dual Qwiic + Rear Standardized 16-Pin Backpack Bus (I2S/SPI/UART/I2C)" (exclude_from_sim no) (at 20.32 30.48 0)
 		(effects (font (size 1.45 1.45)) (justify left top))
 		(uuid "83fb1da3-1e99-5316-9db2-69cd9267aeea")
 	)

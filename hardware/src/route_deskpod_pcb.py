@@ -59,7 +59,7 @@ def verify_mechanical_geometry(board: pcbnew.BOARD) -> None:
     pxs = [pcbnew.ToMM(p.GetPosition().x) for p in j6.Pads()]
     pys = [pcbnew.ToMM(p.GetPosition().y) for p in j6.Pads()]
     cx, cy = (min(pxs) + max(pxs)) / 2.0, (min(pys) + max(pys)) / 2.0
-    assert abs(cx - 33.0) < 0.05 and abs(cy - 35.0) < 0.05, f"J6 off-center: ({cx:.2f}, {cy:.2f})"
+    assert abs(cx - 33.0) < 0.05 and abs(cy - 38.0) < 0.05, f"J6 off-center: ({cx:.2f}, {cy:.2f})"
 
     j4 = board.FindFootprintByReference("J4")
     p1 = [p for p in j4.Pads() if p.GetNumber() == "1"][0]

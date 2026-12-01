@@ -156,7 +156,8 @@ def extract_board_placements(comps: dict[str, dict[str, str]]) -> list[dict]:
     board = pcbnew.LoadBoard(str(PCB_FILE))
     aux = board.GetDesignSettings().GetAuxOrigin()
     aux_x, aux_y = pcbnew.ToMM(aux.x), pcbnew.ToMM(aux.y)
-    assert abs(aux_x - 0.0) < 0.01 and abs(aux_y - 58.0) < 0.01, f"Unexpected AuxOrigin: ({aux_x}, {aux_y})"
+    board_h = round(aux_y, 2)
+    assert abs(aux_x - 0.0) < 0.01 and 50.0 <= board_h <= 100.0, f"Unexpected AuxOrigin: ({aux_x}, {aux_y})"
 
     rows = []
     for fp in board.GetFootprints():
@@ -169,7 +170,7 @@ def extract_board_placements(comps: dict[str, dict[str, str]]) -> list[dict]:
         # Standard Quadrant-I coordinates relative to bottom-left Auxiliary Axis Origin
         mid_x = round(pcbnew.ToMM(pos.x) - aux_x, 4)
         mid_y = round(aux_y - pcbnew.ToMM(pos.y), 4)
-        assert 0.0 <= mid_x <= 84.0 and 0.0 <= mid_y <= 58.0, f"{ref} out of board bounds: ({mid_x}, {mid_y})"
+        assert 0.0 <= mid_x <= 84.0 and 0.0 <= mid_y <= board_h, f"{ref} out of board bounds: ({mid_x}, {mid_y})"
 
         is_bot = fp.GetLayer() == pcbnew.B_Cu
         layer = "Bottom" if is_bot else "Top"
@@ -238,10 +239,10 @@ def write_hand_solder_bom() -> pathlib.Path:
         ("J6", "2x8 2.54mm Female Pin Header (H=8.5mm)", "Generic / 淘宝", 1, "Rear THT Backpack Expansion Bus"),
         ("LED1,LED2,LED3", "WS2812C-2020-V6 (ONLY if ordering Bottom-only SMT!)", "C55109522", 3, "Optional Top SMD — omit if ordering Full Double-Side SMT"),
         ("LCD1", "1.69\" 240x280 IPS ST7789 8-Pin SPI Module (GMT020/ZJY169)", "淘宝 ~¥15", 1, "Verify pin order: 1:GND,2:VCC,3:SCL,4:SDA,5:RES,6:DC,7:CS,8:BLK"),
-        ("BAT1", "3.7V 1200mAh 603450 LiPo w/ PCM & JST-PH 2.0 Plug", "淘宝 ~¥12", 1, "VERIFY RED=+ / BLACK=- polarity against J4 silkscreen before plugging!"),
-        ("SW_MX", "3x Kailh/Gateron MX Mechanical Switches + DSA/XDA Keycaps", "淘宝 ~¥10", 3, "Hot-swap plug-in from front through switch plate"),
-        ("KNOB", "6mm D-Shaft CNC Aluminum Knurled Knob (OD 16-18mm)", "淘宝 ~¥6", 1, "Press-fit onto ENC1 shaft"),
-        ("FASTENERS", "6x M2.5x4mm OD3.5mm Heat-Set Brass Inserts + 6x M2.5x8mm Screws", "淘宝 ~¥5", 6, "4 corner enclosure screws + 2 rear Backpack lock nuts"),
+        ("BAT1", "3.7V 500mAh 502540 LiPo (5x25x40mm) w/ PCM & JST-PH 2.0 Plug", "淘宝 ~¥10", 1, "Fits cleanly inside bottom shell! VERIFY RED=+ / BLACK=- polarity against J4 silkscreen before plugging!"),
+        ("SW_MX", "3x MX Mechanical Switches (3-pin or 5-pin!) + 1U Keycaps", "淘宝 ~¥8", 3, "Full 5-pin NPTH holes on PCB; drop-in through 1.5mm switch plate"),
+        ("KNOB", "6mm D-Shaft CNC Aluminum Knurled Knob (OD 15-17mm)", "淘宝 ~¥6", 1, "Press-fit onto ENC1 20mm shaft"),
+        ("FASTENERS", "6x M2.5x4mm OD3.5mm Heat-Set Brass Inserts + 4x M2.5x12mm Pan/Socket Screws", "淘宝 ~¥5", 6, "4 corner enclosure screws + 2 rear Backpack lock inserts"),
     ]
     with p.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
@@ -282,7 +283,7 @@ def write_order_checklist(bottom_rows: list[dict], full_rows: list[dict]) -> pat
             exp_parts.append(entry)
 
     # Polarity audit rows
-    pol_refs = ["U1", "U2", "U3", "U4", "U5", "D1", "Q1", "Q2", "Q3", "Q4", "Q5", "J1", "J2", "J3", "J4", "SW1", "LED1", "LED4", "LED5", "K1"]
+    pol_refs = ["U1", "U2", "U3", "U4", "U5", "D1", "Q1", "Q2", "Q3", "Q4", "Q5", "Q6", "J1", "J2", "J3", "J4", "SW1", "LED1", "LED4", "LED5", "K1"]
     row_by_ref = {r["ref"]: r for r in full_rows}
     pol_hints = {
         "U1": "PCB 板载天线必须齐平顶边（y=0）朝外，屏蔽罩在板内侧",
@@ -296,6 +297,7 @@ def write_order_checklist(bottom_rows: list[dict], full_rows: list[dict]) -> pat
         "Q3": "SOT-23 N-MOS（2N7002），与 Q1 同向放置",
         "Q4": "同 Q1 方向一致",
         "Q5": "同 Q3 方向一致",
+        "Q6": "SOT-23 4A 主电源 P-MOS（AO3401A，SW1 正下方），同 Q1 方向一致",
         "J1": "USB-C 金属插口朝上（伸出 y=0 板边约 1.4 mm），16 根 SMD 引脚在板内侧",
         "J2": "Qwiic SH1.0 白色开口朝上（y=0 板边），4 根焊脚在板内侧",
         "J3": "同 J2 开口朝上（y=0 板边）",
@@ -315,7 +317,7 @@ def write_order_checklist(bottom_rows: list[dict], full_rows: list[dict]) -> pat
         "| 参数项 | 推荐选项 | 说明 |",
         "| :--- | :--- | :--- |",
         "| **上传文件** | `deskpod_v0.1_gerber.zip` | 含 11 层 Gerber + 独立 PTH/NPTH 钻孔文件 |",
-        "| **层数 / 尺寸** | **4 层**，`84.0 × 58.0 mm` | 处于 10×10 cm 4 层特价档（国内嘉立创常有 5 片特价/免费券） |",
+        "| **层数 / 尺寸** | **4 层**，`84.0 × 64.0 mm` | 处于 10×10 cm 4 层特价档（国内嘉立创 5 片 ¥66 常规档） |",
         "| **板厚 / 叠层** | `1.6 mm`，标准 4 层（`JLC04161H-7628` 或默认） | `F.Cu` → `In1.Cu (GND)` → `In2.Cu (3V3_SYS)` → `B.Cu` |",
         "| **表面工艺** | **沉金（ENIG）**（推荐）或无铅喷锡 | 沉金焊盘平整，对 `SHT40` DFN-4 与 `USB-C` 16P 贴片良率最佳 |",
         "| **阻焊颜色** | 哑光黑 / 经典绿 / 白色（任选） | 哑光黑配白色丝印质感极佳（注意绿油交期最快） |",
@@ -374,7 +376,7 @@ def write_order_checklist(bottom_rows: list[dict], full_rows: list[dict]) -> pat
         "",
         "## 4. 下单付款前必做：嘉立创 3D 贴片预览极性与旋转角核对表",
         "",
-        "> 本 CPL 已严格基于左下角辅助轴原点 `(0, 58 mm)` 导出，并按嘉立创官方底层镜像公式 `Bottom Rot = (180 - KiCad_Rot) % 360` 换算。由于个别供应商编带 0° 定义偶尔调整，**上传 BOM/CPL 后务必在嘉立创网页 3D 预览中逐一核对下表**（若发现某个器件偏了 90°/180°，直接在网页点击旋转按钮修正即可）：",
+        "> 本 CPL 已严格基于左下角辅助轴原点 `(0, 64 mm)` 导出，并按嘉立创官方底层镜像公式 `Bottom Rot = (180 - KiCad_Rot) % 360` 换算。由于个别供应商编带 0° 定义偶尔调整，**上传 BOM/CPL 后务必在嘉立创网页 3D 预览中逐一核对下表**（若发现某个器件偏了 90°/180°，直接在网页点击旋转按钮修正即可）：",
         "",
         "| 位号 | 层 | CPL 旋转角 | 3D 预览目视验收标准 |",
         "| :--- | :--- | ---: | :--- |",

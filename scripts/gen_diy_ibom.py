@@ -44,6 +44,7 @@ POLARITY_NOTES = {
     "Q3": "【防呆】SOT-23 3 脚单双侧防呆，直接对准焊盘即可。",
     "Q4": "【防呆】SOT-23 3 脚单双侧防呆，直接对准焊盘即可。",
     "Q5": "【防呆】SOT-23 3 脚单双侧防呆，直接对准焊盘即可。",
+    "Q6": "【防呆·主电源开关MOS】SOT-23 AO3401A（4A P-MOS），配合 SW1 实现 0.04mA 信号切换 4A 主电源，单双侧防呆直接对准焊盘。",
     "LED1": "【极性·顶层】WS2812C-2020-V6，缺角 1 脚（DOUT）对准红点！热风温度控制 ≤ 260°C 轻吹防烫坏塑料体。",
     "LED2": "【极性·顶层】同 LED1，缺角 1 脚对准红点。",
     "LED3": "【极性·顶层】同 LED1，缺角 1 脚对准红点。",
@@ -208,9 +209,9 @@ def extract_board_data(board: pcbnew.BOARD, meta: dict[str, dict[str, str]]) -> 
                 is_pin1 = True
             elif ref == "D1" and pnum == "1":  # SMA cathode is Pin 1 (V_SYS)
                 is_pin1 = True
-            elif ref in ("LED4", "LED5") and pnum == "1":  # 0603 LED cathode is Pin 1
+            elif ref in ("LED4", "LED5") and ("CHRG" in pnet or "STDBY" in pnet):  # True cathode pad (LED4=Pin2, LED5=Pin1)
                 is_pin1 = True
-            elif ref == "J4" and ("V_BAT" in pnet or pnum == "1"):
+            elif ref == "J4" and "V_BAT" in pnet:  # Only mark positive + (Pin 2 V_BAT)
                 is_pin1 = True
 
             pads.append({

@@ -399,11 +399,11 @@ def main() -> None:
     root_sh.note(20.32, 20.32, "DeskPod V0.1 - Modular ESP32-S3 Desktop AI Console & Portable Sensor Hub", size=2.4)
     root_sh.note(
         20.32, 30.48,
-        "Architecture (4-Layer PCB 76x52 mm, JLCPCB SMT):\n"
+        "Architecture (4-Layer PCB 84x64 mm, JLCPCB Fab / DIY Hand-Solder):\n"
         "  * 01 Power: USB-C (5.1k CC) + USBLC6 ESD + TP4056 (545mA) + Power Path (SS34/AO3401A)\n"
-        "              + MSK12C02 Master Switch + SY8089AAAC 2A 3.3V Buck + 3V3_EXT & VSYS_LED Switches\n"
+        "              + MSK12C02->Q6(AO3401A 4A) Master Switch + SY8089AAAC 2A Buck + 3V3_EXT & VSYS_LED\n"
         "  * 02 MCU:   ESP32-S3-WROOM-1-N16R8 (16MB Flash, 8MB Octal PSRAM; GPIO35-37/45/46 NC)\n"
-        "  * 03 IO:    1.69-inch IPS (ST7789) + EC11 Knob + 3x Kailh Keys + 3x WS2812C + SHT40 (0x45)\n"
+        "  * 03 IO:    1.69-inch IPS (ST7789) + EC11 Knob + 3x MX 5-Pin Keys + 3x WS2812C + SHT40 (0x45)\n"
         "              + Dual Qwiic + Rear Standardized 16-Pin Backpack Bus (I2S/SPI/UART/I2C)",
         size=1.45,
     )
@@ -500,7 +500,7 @@ def main() -> None:
 
     r5 = sh1.place(S["R1K"], "R5", "1k", 254.0, 53.34, rot=0, ref_offset=(-2.54, -3.81), val_offset=(-2.54, 3.81))
     sh1.stub_global(r5["1"], "VBUS_5V", 3.81)
-    led5 = sh1.place(S["LED_G"], "LED5", "GRN FULL", 274.32, 52.07, rot=0, ref_offset=(-3.81, -4.5), val_offset=(-3.81, 4.5))
+    led5 = sh1.place(S["LED_G"], "LED5", "WHITE FULL (KT-0603W Basic)", 274.32, 52.07, rot=0, lcsc="C2290", ref_offset=(-3.81, -4.5), val_offset=(-3.81, 4.5))
     sh1.wire(r5["2"][0], r5["2"][1], led5["2"][0], led5["2"][1])
     sh1.stub_local(led5["1"], "TP_STDBY_N", 3.81)
 
@@ -510,24 +510,35 @@ def main() -> None:
     sh1.stub_global(j4["3"], "GND", 2.54, S["GND"])
     sh1.stub_global(j4["4"], "GND", 2.54, S["GND"])
 
-    # --- 1C: Power Path & Master Slide Switch SW1 ---
-    sh1.box(297.18, 17.78, 111.76, 99.06, "1C. Power Path (0ms Switch) & Master Switch")
-    d1 = sh1.place(S["SS34"], "D1", "SS34 (3A)", 327.66, 40.64, rot=180, ref_offset=(0, -3.81), val_offset=(0, 3.81))
+    # --- 1C: Power Path & Master Power P-MOS Q6 (4A) Gated by Low-Current SW1 (0.04mA) ---
+    sh1.box(297.18, 17.78, 111.76, 99.06, "1C. Power Path (0ms Switch) & Q6 4A Master Switch")
+    d1 = sh1.place(S["SS34"], "D1", "SS34 (3A)", 327.66, 38.1, rot=180, ref_offset=(0, -3.81), val_offset=(0, 3.81))
     sh1.stub_global(d1["2"], "VBUS_5V", 5.08)
     sh1.stub_local(d1["1"], "V_SYS", 5.08)
 
-    q1 = sh1.place(S["AO3401"], "Q1", "AO3401A", 327.66, 73.66, rot=0, ref_offset=(6.35, -3.81), val_offset=(6.35, 3.81))
+    q1 = sh1.place(S["AO3401"], "Q1", "AO3401A", 327.66, 68.58, rot=0, ref_offset=(6.35, -3.81), val_offset=(6.35, 3.81))
     sh1.stub_global(q1["1"], "VBUS_5V", 5.08)
     sh1.stub_global(q1["3"], "V_BAT", 3.81)
     sh1.stub_local(q1["2"], "V_SYS", 3.81)
 
-    r8 = sh1.place(S["R100K"], "R8", "100k", 307.34, 91.44, rot=90, ref_offset=(2.54, -2.54), val_offset=(2.54, 2.54))
+    r8 = sh1.place(S["R100K"], "R8", "100k", 307.34, 93.98, rot=90, ref_offset=(2.54, -2.54), val_offset=(2.54, 2.54))
     sh1.stub_global(r8["2"], "VBUS_5V", 2.54)
     sh1.stub_global(r8["1"], "GND", 2.54, S["GND"])
 
-    sw1 = sh1.place(S["SLIDE"], "SW1", "MSK12C02 PWR", 378.46, 63.5, ref_offset=(0, -11.43), val_offset=(0, 11.43))
-    sh1.stub_local(sw1["2"], "V_SYS", 5.08)
-    sh1.stub_global(sw1["3"], "V_SYS_SW", 5.08)
+    # Q6 (AO3401A, 4A P-MOS): S=V_SYS, D=V_SYS_SW (body diode D->S blocks V_SYS->V_SYS_SW when OFF!)
+    # SW1 (MSK12C02, rated 50mA) only switches 42uA gate pull-down to GND; R27=100k holds Q6 OFF at 0uA!
+    q6 = sh1.place(S["AO3401"], "Q6", "AO3401A", 378.46, 38.1, rot=0, ref_offset=(6.35, -3.81), val_offset=(6.35, 3.81))
+    sh1.stub_local(q6["1"], "Q6_G", 5.08)
+    sh1.stub_local(q6["2"], "V_SYS", 3.81)
+    sh1.stub_global(q6["3"], "V_SYS_SW", 3.81)
+
+    r27 = sh1.place(S["R100K"], "R27", "100k", 353.06, 93.98, rot=90, ref_offset=(2.54, -2.54), val_offset=(2.54, 2.54))
+    sh1.stub_local(r27["2"], "V_SYS", 2.54)
+    sh1.stub_local(r27["1"], "Q6_G", 2.54)
+
+    sw1 = sh1.place(S["SLIDE"], "SW1", "MSK12C02 PWR", 386.08, 86.36, ref_offset=(0, -11.43), val_offset=(0, 11.43))
+    sh1.stub_local(sw1["2"], "Q6_G", 5.08)
+    sh1.stub_global(sw1["3"], "GND", 3.81, S["GND"])
     sh1.no_connect(sw1["1"][0], sw1["1"][1])
     sh1.stub_global(sw1["4"], "GND", 3.81, S["GND"])
 
@@ -790,27 +801,27 @@ def main() -> None:
     sh3.stub_global(c18["2"], "ENC_B", 2.54)
     sh3.stub_global(c18["1"], "GND", 2.54, S["GND"])
 
-    sh3.box(254.0, 17.78, 149.86, 88.9, "3C. 3x Kailh MX Hot-Swap Keys (Active-LOW)")
+    sh3.box(254.0, 17.78, 149.86, 88.9, "3C. 3x MX 5-Pin Hot-Swap Keys (Active-LOW)")
     for idx, (kx, net, cref) in enumerate([
         (279.4, "KEY1", "C23"),
         (327.66, "KEY2", "C24"),
         (375.92, "KEY3", "C25"),
     ], start=1):
-        k = sh3.place(S["KAILH"], f"K{idx}", f"KEY{idx}_MX", kx, 50.8, ref_offset=(0, -7.62), val_offset=(0, 7.62))
+        k = sh3.place(S["KAILH"], f"K{idx}", f"KEY{idx}_MX", kx, 50.8, lcsc="C41430893", ref_offset=(0, -7.62), val_offset=(0, 7.62))
         sh3.stub_global(k["1"], net, 5.08)
         sh3.stub_global(k["2"], "GND", 3.81, S["GND"])
         ck = sh3.place(S["C100N"], cref, "100nF", kx + 10.16, 83.82, rot=90, ref_offset=(2.54, -2.54), val_offset=(2.54, 2.54))
         sh3.stub_global(ck["2"], net, 2.54)
         sh3.stub_global(ck["1"], "GND", 2.54, S["GND"])
 
-    sh3.box(15.24, 119.38, 144.78, 111.76, "3D. 3x WS2812C-2020 RGB Status Bar (VSYS_LED)")
+    sh3.box(15.24, 119.38, 144.78, 111.76, "3D. 3x WS2812C-2020-V6 RGB Status Bar (VSYS_LED)")
     led_positions = [
         (40.64, "LED1", "C26", "RGB_DATA", "RGB_D12"),
         (88.90, "LED2", "C27", "RGB_D12", "RGB_D23"),
         (137.16, "LED3", "C28", "RGB_D23", None),
     ]
     for lx, lref, cref, din, dout in led_positions:
-        ld = sh3.place(S["WS2812"], lref, "WS2812C-2020", lx, 154.94, ref_offset=(-5.08, -7.62), val_offset=(-6.35, 7.62))
+        ld = sh3.place(S["WS2812"], lref, "WS2812C-2020-V6", lx, 154.94, lcsc="C55109522", ref_offset=(-5.08, -7.62), val_offset=(-6.35, 7.62))
         sh3.stub_global(ld["4"], "VSYS_LED", 3.81)
         sh3.stub_global(ld["2"], "GND", 2.54, S["GND"])
         if din == "RGB_DATA":
@@ -890,6 +901,7 @@ def main() -> None:
                     "min_clearance": 0.1,
                     "min_copper_edge_clearance": 0.3,
                     "min_hole_clearance": 0.25,
+                    "min_hole_to_hole": 0.45,
                     "min_track_width": 0.15,
                     "min_via_annular_width": 0.125,
                     "min_via_diameter": 0.5,

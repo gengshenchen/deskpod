@@ -45,7 +45,7 @@ TOP_DECK_Z = 12.6         # Outer top face of upper console deck (fits 1.69" IPS
 TOP_WALL_T = 2.0          # Top faceplate roof thickness
 PLATE_TOP_Z = PCB_T + 5.0 # Exact Cherry/Kailh MX switch plate top = 5.0 mm above F.Cu (Z = 6.60 mm!)
 PLATE_T = 1.50            # Standard MX switch clip-in plate thickness (Z = 5.10 .. 6.60 mm)
-KEY_WELL_Y_SPLIT = -41.5  # Transition Y (CAD coords) between upper IPS deck and stepped MX key well
+KEY_WELL_Y_SPLIT = -42.2  # Transition Y (CAD coords) between upper IPS deck (ends -39.55) and MX keycaps (start -43.0)
 
 BOT_INNER_Z = -8.6        # Inner floor of bottom shell (J6 female header ends at Z = -8.59 mm -> flush!)
 BOT_OUTER_Z = -10.6       # Outer back face of bottom shell (2.0 mm thick back wall)
@@ -98,9 +98,9 @@ def build_top_shell(dims: dict) -> bd.Part:
         bd.extrude(amount=TOP_DECK_Z - SPLIT_Z)
 
         # 2. Carve stepped terrace for the lower MX mechanical key well (Z = PLATE_TOP_Z .. TOP_DECK_Z + 1)
-        #    Leaves exact 1.5 mm MX switch plate at Z = 5.10 .. 6.60 mm while preserving sturdy 2.5+ mm front wall & H3/H4 pillars!
-        well_x1, well_x2 = 9.0, 64.5
-        well_y1, well_y2 = -57.2, KEY_WELL_Y_SPLIT
+        #    Leaves exact 1.5 mm MX switch plate at Z = 5.10 .. 6.60 mm while preserving sturdy 3+ mm front wall & H3/H4 pillars!
+        well_x1, well_x2 = 8.0, 65.2
+        well_y1, well_y2 = -62.2, KEY_WELL_Y_SPLIT
         well_cx, well_cy = (well_x1 + well_x2) / 2.0, (well_y1 + well_y2) / 2.0
         well_w, well_h = well_x2 - well_x1, well_y2 - well_y1
         with bd.BuildSketch(bd.Plane.XY.offset(PLATE_TOP_Z)):
@@ -116,7 +116,7 @@ def build_top_shell(dims: dict) -> bd.Part:
         bd.extrude(amount=(PLATE_TOP_Z - PLATE_T) - SPLIT_Z + 0.1, mode=bd.Mode.SUBTRACT)
 
         #    Step 3b: Upper deck deep cavity (above key well, Y > KEY_WELL_Y_SPLIT) up to TOP_DECK_Z - TOP_WALL_T (10.6)
-        upper_y1, upper_y2 = KEY_WELL_Y_SPLIT + 1.2, CLEARANCE
+        upper_y1, upper_y2 = KEY_WELL_Y_SPLIT + 1.4, CLEARANCE
         upper_cy = (upper_y1 + upper_y2) / 2.0
         upper_h = upper_y2 - upper_y1
         with bd.BuildSketch(bd.Plane.XY.offset(PLATE_TOP_Z - PLATE_T - 0.1)):
@@ -124,34 +124,34 @@ def build_top_shell(dims: dict) -> bd.Part:
                 bd.RectangleRounded(in_w - 0.4, upper_h, 2.0)
         bd.extrude(amount=(TOP_DECK_Z - TOP_WALL_T) - (PLATE_TOP_Z - PLATE_T) + 0.1, mode=bd.Mode.SUBTRACT)
 
-        #    Step 3c: Right-side EC11 & SHT40 interior pocket (X = 63.4 .. bw+CLEARANCE, Y = -45.0 .. -24.0) up to Z=10.6
-        #             Clears ENC1 metal body (X=[64.2..76.8], Y=[-43.0..-31.0]) with >0.8mm margin on all sides!
-        ec_x1, ec_x2 = 63.4, bw + CLEARANCE
-        ec_y1, ec_y2 = -45.0, -24.0
+        #    Step 3c: Right-side EC11 & SHT40 interior pocket (X = 65.5 .. bw+CLEARANCE, Y = -46.0 .. -24.0) up to Z=10.6
+        #             Clears ENC1 metal body (center 73.0, -36.5) with >1.0mm margin on all sides!
+        ec_x1, ec_x2 = 65.5, bw + CLEARANCE
+        ec_y1, ec_y2 = -46.0, -24.0
         with bd.BuildSketch(bd.Plane.XY.offset(PLATE_TOP_Z - PLATE_T - 0.1)):
             with bd.Locations([((ec_x1 + ec_x2) / 2.0, (ec_y1 + ec_y2) / 2.0)]):
                 bd.RectangleRounded(ec_x2 - ec_x1, ec_y2 - ec_y1, 1.5)
         bd.extrude(amount=(TOP_DECK_Z - TOP_WALL_T) - (PLATE_TOP_Z - PLATE_T) + 0.1, mode=bd.Mode.SUBTRACT)
 
-        #    Step 3d: Bottom-right corner cavity under H3 (X = 65.5 .. bw+CLEARANCE, Y = -bh-CLEARANCE .. -44.0)
-        ec2_x1, ec2_x2 = 65.5, bw + CLEARANCE
-        ec2_y1, ec2_y2 = -bh - CLEARANCE, -44.0
+        #    Step 3d: Bottom-right corner cavity under H3 (X = 66.0 .. bw+CLEARANCE, Y = -bh-CLEARANCE .. -45.0)
+        ec2_x1, ec2_x2 = 66.0, bw + CLEARANCE
+        ec2_y1, ec2_y2 = -bh - CLEARANCE, -45.0
         with bd.BuildSketch(bd.Plane.XY.offset(PLATE_TOP_Z - PLATE_T - 0.1)):
             with bd.Locations([((ec2_x1 + ec2_x2) / 2.0, (ec2_y1 + ec2_y2) / 2.0)]):
                 bd.RectangleRounded(ec2_x2 - ec2_x1, ec2_y2 - ec2_y1, 1.5)
         bd.extrude(amount=(TOP_DECK_Z - TOP_WALL_T) - (PLATE_TOP_Z - PLATE_T) + 0.1, mode=bd.Mode.SUBTRACT)
 
         # 4. Internal 4x M2.5 corner standoff bosses descending from roof down to F.Cu (Z = PCB_T = 1.60 mm!)
-        #    Note: Stops cleanly at Z = 1.60 mm so PCB rests directly against these 4 bosses (zero PCB collision!)
+        #    All 4 corners sit outside the key well (well_x1=8.0 > H4_boss_right=7.6) so all 4 get full-height bosses!
         for h in corners:
             hx, hy = k2c(h["x_mm"], h["y_mm"])
-            boss_top = (PLATE_TOP_Z - PLATE_T) if hy < KEY_WELL_Y_SPLIT and hx < 65.5 else (TOP_DECK_Z - TOP_WALL_T)
+            boss_top = TOP_DECK_Z - TOP_WALL_T
             with bd.BuildSketch(bd.Plane.XY.offset(PCB_T)):
                 with bd.Locations([(hx, hy)]):
                     bd.Circle(M25_BOSS_OD / 2.0)
             bd.extrude(amount=(boss_top - PCB_T) + 0.4, mode=bd.Mode.ADD)
-            # Heat-set M2.5 brass insert hole (depth 4.5 mm upward from F.Cu)
-            insert_depth = min(4.8, (boss_top - PCB_T) + 1.0)
+            # Heat-set M2.5 brass insert hole (depth 4.8 mm upward from F.Cu for M2.5x4mm brass insert)
+            insert_depth = 4.8
             with bd.BuildSketch(bd.Plane.XY.offset(PCB_T - 0.1)):
                 with bd.Locations([(hx, hy)]):
                     bd.Circle(M25_INSERT_DIA / 2.0)
@@ -192,17 +192,29 @@ def build_top_shell(dims: dict) -> bd.Part:
         # 9. Rear wall (Y = +CLEARANCE..+CLEARANCE+WALL) upper port reliefs for USB-C overmold, SW1, Qwiic1/2
         #    (Lower halves sit in bottom_shell; USB-C plug overmold needs 7.5 mm total height centered around Z = -1.65 -> Z=[-5.4..+2.1])
         rear_y_mid = CLEARANCE + WALL / 2.0
+        rear_outer_y = CLEARANCE + WALL
         ports = dims["rear_edge_ports_y0"]
         port_specs = [
             (ports["usb_c"]["x_mm"], ports["usb_c"]["plug_cutout_wh_mm"][0], 2.4),     # Relief up to Z=+2.4mm for thick USB-C cable boot
-            (ports["power_switch"]["x_mm"], ports["power_switch"]["slot_wh_mm"][0], 1.2),
-            (ports["qwiic_1"]["x_mm"], ports["qwiic_1"]["cutout_wh_mm"][0], 1.4),
-            (ports["qwiic_2"]["x_mm"], ports["qwiic_2"]["cutout_wh_mm"][0], 1.4),
+            (ports["power_switch"]["x_mm"], ports["power_switch"]["slot_wh_mm"][0], 1.6),
+            (ports["qwiic_1"]["x_mm"], ports["qwiic_1"]["cutout_wh_mm"][0], 1.6),
+            (ports["qwiic_2"]["x_mm"], ports["qwiic_2"]["cutout_wh_mm"][0], 1.6),
         ]
         for px, pw, z_top in port_specs:
             with bd.BuildSketch(bd.Plane.XY.offset(SPLIT_Z - 0.1)):
                 with bd.Locations([(px, rear_y_mid)]):
                     bd.Rectangle(pw, WALL + 2.0)
+            bd.extrude(amount=z_top - SPLIT_Z + 0.1, mode=bd.Mode.SUBTRACT)
+
+        # 9b. Matching upper-half outer finger scoop for SW1 & plug-collar relief for Qwiic J2/J3
+        for px, pw, depth, z_top in [
+            (ports["power_switch"]["x_mm"], 12.0, 1.2, 2.4),
+            (ports["qwiic_1"]["x_mm"], 8.6, 1.0, 2.0),
+            (ports["qwiic_2"]["x_mm"], 8.6, 1.0, 2.0),
+        ]:
+            with bd.BuildSketch(bd.Plane.XY.offset(SPLIT_Z - 0.1)):
+                with bd.Locations([(px, rear_outer_y - depth / 2.0 + 0.3)]):
+                    bd.Rectangle(pw, depth + 0.6)
             bd.extrude(amount=z_top - SPLIT_Z + 0.1, mode=bd.Mode.SUBTRACT)
 
     return top.part
@@ -297,25 +309,38 @@ def build_bottom_shell(dims: dict) -> bd.Part:
                     bd.Circle(bdia / 2.0)
             bd.extrude(amount=(BOT_INNER_Z - BOT_OUTER_Z) + 1.5, mode=bd.Mode.SUBTRACT)
 
-        # 7. SHT40 Ambient Air Vent Grille (4 crisp louvered slots directly over thermal island, clear of H3 boss!)
-        for dy in (-3.0, -1.0, 1.0, 3.0):
+        # 7. SHT40 Ambient Air Vent Grille (4 crisp louvered slots directly over U5=(76.5,-53.5), clear of H3=(79.5,-59.5)!)
+        for dy in (-2.4, -0.8, 0.8, 2.4):
             with bd.BuildSketch(bd.Plane.XY.offset(BOT_OUTER_Z - 0.5)):
-                with bd.Locations([(72.4, sht_y + dy)]):
-                    bd.SlotOverall(7.0, 1.1)
+                with bd.Locations([(75.2, sht_y + 0.6 + dy)]):
+                    bd.SlotOverall(6.8, 1.0)
             bd.extrude(amount=(BOT_INNER_Z - BOT_OUTER_Z) + 1.5, mode=bd.Mode.SUBTRACT)
 
         # 8. Rear-edge (Y = +CLEARANCE..+CLEARANCE+WALL) connector cutouts (USB-C, SW1, Qwiic1, Qwiic2)
         rear_y_mid = CLEARANCE + WALL / 2.0
         rear_ports = [
             (ports["usb_c"]["x_mm"], ports["usb_c"]["plug_cutout_wh_mm"][0], -5.5),       # Full overmold clearance down to Z=-5.5
-            (ports["power_switch"]["x_mm"], ports["power_switch"]["slot_wh_mm"][0], -3.6),
-            (ports["qwiic_1"]["x_mm"], ports["qwiic_1"]["cutout_wh_mm"][0], -4.2),
-            (ports["qwiic_2"]["x_mm"], ports["qwiic_2"]["cutout_wh_mm"][0], -4.2),
+            (ports["power_switch"]["x_mm"], ports["power_switch"]["slot_wh_mm"][0], -4.2), # Generous slider opening for SW1
+            (ports["qwiic_1"]["x_mm"], ports["qwiic_1"]["cutout_wh_mm"][0], -4.5),
+            (ports["qwiic_2"]["x_mm"], ports["qwiic_2"]["cutout_wh_mm"][0], -4.5),
         ]
         for px, pw, z_bot in rear_ports:
             with bd.BuildSketch(bd.Plane.XY.offset(z_bot)):
                 with bd.Locations([(px, rear_y_mid)]):
                     bd.Rectangle(pw, WALL + 2.0)
+            bd.extrude(amount=(SPLIT_Z - z_bot) + 0.5, mode=bd.Mode.SUBTRACT)
+
+        # 8b. Outer rear-wall finger scoop for SW1 (1.2 mm deep relief) & plug-collar relief for Qwiic J2/J3 (1.0 mm deep)
+        #     Makes MSK12C02 easy to flip with a fingertip and lets SH1.0 Qwiic plugs click home fully!
+        rear_outer_y = CLEARANCE + WALL
+        for px, pw, depth, z_bot in [
+            (ports["power_switch"]["x_mm"], 12.0, 1.2, -5.2),
+            (ports["qwiic_1"]["x_mm"], 8.6, 1.0, -5.0),
+            (ports["qwiic_2"]["x_mm"], 8.6, 1.0, -5.0),
+        ]:
+            with bd.BuildSketch(bd.Plane.XY.offset(z_bot)):
+                with bd.Locations([(px, rear_outer_y - depth / 2.0 + 0.3)]):
+                    bd.Rectangle(pw, depth + 0.6)
             bd.extrude(amount=(SPLIT_Z - z_bot) + 0.5, mode=bd.Mode.SUBTRACT)
 
     return bot.part
@@ -747,10 +772,11 @@ def main() -> None:
         title="DeskPod V0.1 — Detachable 30° Ergonomic Desktop Stand (Open Rear Backpack Bay)",
     )
     # View 5: Hero Docked View — DeskPod Resting at 30° Inside the Orange Desktop Stand!
-    # Map bottom shell's front-bottom edge (y=-60.3, z=-10.6) rotated +30° around X onto stand cradle (y=8.0, z=6.0)
+    # Map bottom shell's front-bottom edge (y=-(bh+CLEARANCE+WALL), z=BOT_OUTER_Z) rotated +30° around X onto stand cradle (y=8.0, z=6.0)
     t30 = math.radians(30.0)
-    y_rot_front = (-60.3) * math.cos(t30) - (-10.6) * math.sin(t30)
-    z_rot_front = (-60.3) * math.sin(t30) + (-10.6) * math.cos(t30)
+    front_y = -(bh + CLEARANCE + WALL)
+    y_rot_front = front_y * math.cos(t30) - BOT_OUTER_Z * math.sin(t30)
+    z_rot_front = front_y * math.sin(t30) + BOT_OUTER_Z * math.cos(t30)
     dock_off = (0.0, 8.2 - y_rot_front, 6.2 - z_rot_front)
     render_meshes(
         [("stand", stl_paths["deskpod_v0.1_30deg_stand"], c_stand, (0, 0, 0), 0.0),

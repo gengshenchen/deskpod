@@ -35,8 +35,20 @@ DSN_OUT = ROOT / "build" / "deskpod.dsn"
 DIMS_OUT = ROOT / "mechanics" / "pcb_dims.json"
 
 BOARD_W = 84.0
-BOARD_H = 58.0
+BOARD_H = 64.0
 CORNER_R = 2.5
+
+# Cherry MX 5-pin mechanical switch center-stem coordinates on F.Cu (19.05 mm standard pitch).
+# Kailh/HanElectricity CPG151101S11 hot-swap socket on B.Cu is offset by (-0.635, -3.81) mm
+# so both copper pins land dead-center in the 3.0 mm socket holes while the 14x14 mm switch body
+# and 18x18 mm 1U keycap stay centered exactly at (sx, sy)!
+MX_KEY_STEMS = {
+    "K1": (17.50, 52.00),
+    "K2": (36.55, 52.00),
+    "K3": (55.60, 52.00),
+}
+MX_SOCKET_DX = -0.635
+MX_SOCKET_DY = -3.810
 
 
 def mm(x: float, y: float) -> pcbnew.VECTOR2I:
@@ -221,10 +233,10 @@ def add_plane_fanouts(board: pcbnew.BOARD, plane_nets: Tuple[str, ...] = ("GND",
         # Keep out of Wi-Fi antenna keepout zone (padded 0.5 mm)
         if 55.5 <= vx <= 77.0 and 0.0 <= vy <= 7.8:
             return False
-        # Keep out of SHT40 milled thermal slots (padded 0.65 mm)
-        if 71.4 <= vx <= 74.0 and 45.8 <= vy <= 52.6:
+        # Keep out of SHT40 milled thermal slots (padded 0.65 mm around U5=(76.5, 53.5))
+        if 71.4 <= vx <= 74.0 and 48.8 <= vy <= 55.6:
             return False
-        if 73.6 <= vx <= 81.0 and 44.8 <= vy <= 47.4:
+        if 73.6 <= vx <= 81.0 and 47.8 <= vy <= 50.4:
             return False
         # Avoid existing vias (0.60mm via + 0.30mm clearance => 0.92 mm center-to-center)
         for ovx, ovy, onet in placed_vias:
@@ -309,10 +321,10 @@ def add_sht40_fanouts(board: pcbnew.BOARD) -> None:
     to spaced 0.60/0.30 mm F.Cu vias inside the thermal island before Specctra DSN export so
     Freerouting routes all 55 nets natively with 0 collisions and 0 post-route hacks."""
     specs = [
-        # (net_name, width_mm, B.Cu polyline ending at via_xy)
-        ("I2C_SDA", 0.16, [(75.82, 50.90), (75.20, 50.90), (74.30, 51.20)]),
-        ("I2C_SCL", 0.16, [(75.82, 50.10), (75.20, 50.10), (75.20, 49.40)]),
-        ("3V3_EXT", 0.20, [(77.18, 50.10), (77.18, 48.60)]),
+        # (net_name, width_mm, B.Cu polyline ending at via_xy) for U5=(76.5, 53.5)
+        ("I2C_SDA", 0.16, [(75.82, 53.90), (75.20, 53.90), (74.30, 54.20)]),
+        ("I2C_SCL", 0.16, [(75.82, 53.10), (75.20, 53.10), (75.20, 52.40)]),
+        ("3V3_EXT", 0.20, [(77.18, 53.10), (77.18, 51.60)]),
     ]
     for net_name, width_mm, pts in specs:
         net = board.FindNet(net_name)
@@ -425,7 +437,7 @@ def main() -> None:
     ds.m_MinClearance = pcbnew.FromMM(0.10)
     ds.m_CopperEdgeClearance = pcbnew.FromMM(0.30)
     ds.m_HoleClearance = pcbnew.FromMM(0.25)
-    ds.m_HoleToHoleMin = pcbnew.FromMM(0.50)
+    ds.m_HoleToHoleMin = pcbnew.FromMM(0.45)  # Standard Cherry MX 5-pin (1.7mm) + Kailh socket (3.0mm) web = 0.49mm (>0.25mm JLC limit)
     ds.m_SilkClearance = pcbnew.FromMM(0.10)
 
     # Create nets on board
@@ -448,37 +460,38 @@ def main() -> None:
             pad_net[(ref, pin)] = net_name
 
     # =========================================================================
-    # ERGONOMIC 84 x 58 mm PLACEMENT MAP: ref -> (x, y, rot_deg, side "F"|"B")
+    # ERGONOMIC 84 x 64 mm PLACEMENT MAP: ref -> (x, y, rot_deg, side "F"|"B")
     # =========================================================================
-    # Coordinate convention: (0,0)=Top-Left (Rear edge of DeskPod), (84,58)=Bottom-Right (Front desk lip)
+    # Coordinate convention: (0,0)=Top-Left (Rear edge of DeskPod), (84,64)=Bottom-Right (Front desk lip)
     #   * Top edge (y=0): Rear panel -> USB-C, Power Switch, Dual Qwiic + ESP32-S3 Wi-Fi Antenna
-    #   * Front (F.Cu): 1.69" IPS display (J5), EC11 Knob, 3x Kailh MX Switches, Top RGB LED bar
-    #   * Back (B.Cu, single-side SMT assembly): All silicon, passives, Kailh sockets, 16-Pin Backpack Bus, SHT40
+    #   * Front (F.Cu): Top RGB LED bar (y=4.6, 100% clear above 1.69" IPS module y=[8.05..39.55]!),
+    #     1.69" IPS header (J5 center y=23.80), EC11 Knob (73.0, 36.5), 3x MX 5-Pin Switches (stems y=52.00)
+    #   * Back (B.Cu, primary SMT side): All silicon, passives, Q6 4A master switch, Kailh sockets, 16-Pin Backpack, SHT40
     P: Dict[str, Tuple[float, float, float, str]] = {
         # --- FRONT USER INTERACTION (F.Cu / THT) ---
-        "LED1": (20.5, 8.2, 0, "F"),      # Top front RGB status bar (clear of rear edge THT posts)
-        "LED2": (31.5, 8.2, 0, "F"),
-        "LED3": (42.5, 8.2, 0, "F"),
-        "J5":   (7.5, 11.5, 0, "F"),      # 1.69" ST7789 IPS 1x8 header (pin1 at y=11.5 -> pin8 at y=29.28)
-        "ENC1": (70.5, 37.0, 0, "F"),     # EC11 Metal Rotary Encoder (pads y=[29.75..44.25], clears U1 & SHT40 slot!)
+        "LED1": (22.5, 4.6, 0, "F"),      # Top RGB status bar (y=4.6 clears J1 THT & stays 2.45mm ABOVE 31.5mm IPS module!)
+        "LED2": (31.5, 4.6, 0, "F"),
+        "LED3": (40.5, 4.6, 0, "F"),
+        "J5":   (7.5, 14.91, 0, "F"),     # 1.69" ST7789 IPS 1x8 header (pin1=14.91 .. pin8=32.69, exact center y=23.80!)
+        "ENC1": (73.0, 36.5, 0, "F"),     # EC11 Rotary Encoder (clears U1 pads, SHT40 slot, and K3 keycap by >10.6mm!)
 
-        # --- 3x KAILH MX HOT-SWAP SOCKETS (mounted on B.Cu; switch plugs in from F.Cu!) ---
-        "K1":   (18.0, 50.0, 0, "B"),
-        "K2":   (37.05, 50.0, 0, "B"),    # Exact 19.05 mm mechanical keyboard standard pitch!
-        "K3":   (56.10, 50.0, 0, "B"),
+        # --- 3x MX HOT-SWAP SOCKETS (B.Cu, offset (-0.635, -3.81) from MX stem center (17.50/36.55/55.60, 52.00)!) ---
+        "K1":   (MX_KEY_STEMS["K1"][0] + MX_SOCKET_DX, MX_KEY_STEMS["K1"][1] + MX_SOCKET_DY, 0, "B"),
+        "K2":   (MX_KEY_STEMS["K2"][0] + MX_SOCKET_DX, MX_KEY_STEMS["K2"][1] + MX_SOCKET_DY, 0, "B"),
+        "K3":   (MX_KEY_STEMS["K3"][0] + MX_SOCKET_DX, MX_KEY_STEMS["K3"][1] + MX_SOCKET_DY, 0, "B"),
 
         # --- REAR EDGE CONNECTORS ON B.Cu (with Flip(True), rot=0 faces mating opening OUT top edge y=0!) ---
         "J1":   (14.5, 3.8, 0, "B"),      # USB-C receptacle opening flush at top/rear edge y=0
-        "SW1":  (26.5, 2.8, 0, "B"),      # MSK12C02 physical master power slider protruding at y=0
-        "J2":   (37.0, 3.6, 0, "B"),      # Qwiic #1 opening facing OUT y=0
-        "J3":   (47.0, 3.6, 0, "B"),      # Qwiic #2 opening facing OUT y=0
+        "SW1":  (26.5, 2.45, 0, "B"),     # MSK12C02 low-current gate slider pushed to exact DRC edge limit (protrudes out y=0)
+        "J2":   (37.0, 3.25, 0, "B"),     # Qwiic #1 opening pushed to DRC edge limit facing OUT y=0
+        "J3":   (47.0, 3.25, 0, "B"),     # Qwiic #2 opening pushed to DRC edge limit facing OUT y=0
 
         # --- ESP32-S3-WROOM-1-N16R8 ON B.Cu (with Flip(True), rot=180 points PCB Antenna UP to y=0..7.5!) ---
         "U1":   (66.5, 16.5, 180, "B"),   # Antenna y=[0.0..7.6], pads y=[7.6..25.4], clears ENC1!
 
-        # --- REAR 16-PIN BACKPACK BUS ON B.Cu (centered symmetrically at x=33.0, y=35.0 between H5=11 & H6=55!) ---
+        # --- REAR 16-PIN BACKPACK BUS ON B.Cu (centered symmetrically at x=33.0, y=38.0 between H5=11 & H6=55!) ---
         # PinSocket_2x08_P2.54mm_Vertical origin is at Pin 1; at rot=90 on B.Cu pads span [-17.78..0] in X and [0..+2.54] in Y
-        "J6":   (41.89, 33.73, 90, "B"),  # Exact pad center = (33.00, 35.00), symmetric 9.07 mm clearance to H5 & H6!
+        "J6":   (41.89, 36.73, 90, "B"),  # Exact pad center = (33.00, 38.00), 100% clear of J5 courtyard & K1-K3 caps!
 
         # --- BATTERY CONNECTOR & CHARGER SUBSYSTEM (Upper-Left B.Cu, near USB-C) ---
         "U4":   (14.5, 12.2, 0, "B"),     # USBLC6-2SC6 right behind USB-C D+/D-
@@ -492,14 +505,16 @@ def main() -> None:
         "C4":   (33.0, 15.0, 90, "B"),    # TP4056 BAT 10uF
         "LED4": (33.5, 9.5, 0, "B"),      # Red Charging LED
         "R4":   (33.5, 11.6, 0, "B"),     # 1k
-        "LED5": (38.5, 9.5, 0, "B"),      # Green Full LED
+        "LED5": (38.5, 9.5, 0, "B"),      # White Full LED (C2290)
         "R5":   (38.5, 11.6, 0, "B"),     # 1k
-        "J4":   (17.5, 25.0, 180, "B"),   # Battery JST-PH 2.0mm 2P (opening faces DOWN +Y into 17.5mm clear bay between H5 & J6!)
+        "J4":   (17.5, 25.0, 180, "B"),   # Battery JST-PH 2.0mm 2P (opening faces DOWN +Y into clear bay)
 
-        # --- POWER PATH (D1, Q1, R8) ---
-        "D1":   (38.5, 16.5, 0, "B"),     # SS34 3A Schottky (clears C4 cleanly!)
+        # --- POWER PATH (D1, Q1, R8) & HIGH-CURRENT MASTER SWITCH P-MOS (Q6, R27) ---
+        "D1":   (38.5, 16.5, 0, "B"),     # SS34 3A Schottky
         "Q1":   (38.5, 21.5, 0, "B"),     # AO3401A Power Path P-MOS
         "R8":   (42.5, 21.5, 90, "B"),    # VBUS gate pulldown 100k
+        "Q6":   (27.5, 8.6, 0, "B"),      # AO3401A 4A Master Power Switch (right below SW1, 0.04mA through SW1!)
+        "R27":  (24.0, 8.2, 90, "B"),     # Q6 Gate 100k pull-up to V_SYS (0uA OFF state)
 
         # --- SY8089AAAC 2A 3.3V BUCK REGULATOR ---
         "U3":   (47.0, 14.8, 0, "B"),     # SY8089AAAC
@@ -515,17 +530,17 @@ def main() -> None:
         "C7":   (50.6, 25.5, 90, "B"),    # 3V3_SYS 100nF
 
         # --- SWITCHABLE 3V3_EXT & VSYS_LED SWITCHES ---
-        "Q2":   (46.0, 27.5, 0, "B"),     # AO3401A 3V3_EXT switch
-        "R11":  (41.8, 26.2, 0, "B"),     # Q2 gate pullup 100k
-        "C9":   (42.2, 28.8, 0, "B"),     # Q2 soft-start 100nF (clears C10 silkscreen!)
-        "R16":  (46.0, 30.8, 0, "B"),     # Q2 gate series 10k
-        "C21":  (50.0, 30.2, 0, "B"),     # 3V3_EXT 22uF
-        "C8":   (53.2, 30.2, 90, "B"),    # 3V3_EXT 100nF
-        "Q5":   (25.5, 29.0, 0, "B"),     # 2N7002 driving Q4
-        "R17":  (29.5, 29.0, 0, "B"),     # 10k
-        "Q4":   (33.5, 29.0, 0, "B"),     # AO3401A VSYS_LED switch
-        "R12":  (37.5, 29.0, 90, "B"),    # 100k
-        "C10":  (39.4, 29.0, 90, "B"),    # VSYS_LED 100nF (clears C9 silkscreen!)
+        "Q2":   (46.0, 28.5, 0, "B"),     # AO3401A 3V3_EXT switch
+        "R11":  (41.8, 27.2, 0, "B"),     # Q2 gate pullup 100k
+        "C9":   (42.2, 29.8, 0, "B"),     # Q2 soft-start 100nF
+        "R16":  (46.0, 31.8, 0, "B"),     # Q2 gate series 10k
+        "C21":  (50.0, 31.2, 0, "B"),     # 3V3_EXT 22uF
+        "C8":   (53.2, 31.2, 90, "B"),    # 3V3_EXT 100nF
+        "Q5":   (25.5, 30.2, 0, "B"),     # 2N7002 driving Q4
+        "R17":  (29.5, 30.2, 0, "B"),     # 10k
+        "Q4":   (33.5, 30.2, 0, "B"),     # AO3401A VSYS_LED switch
+        "R12":  (37.5, 30.2, 90, "B"),    # 100k
+        "C10":  (39.4, 30.2, 90, "B"),    # VSYS_LED 100nF
 
         # --- BATTERY ADC & ISOLATED USB DETECT (Clear of J4!) ---
         "R13":  (25.5, 23.0, 0, "B"),     # VSYS_ADC top 100k
@@ -536,57 +551,61 @@ def main() -> None:
         "Q3":   (36.0, 25.5, 0, "B"),     # 2N7002 USB_DET_N
 
         # --- ESP32-S3 LOCAL DECOUPLING & RESET/BOOT (Right beside U1 Pin 2 3V3_SYS & Pin 3 EN at x=75.25!) ---
-        "C13":  (79.4, 9.4, 0, "B"),      # MCU 100nF hugging U1.2 (3V3_SYS) at 4.1 mm!
-        "C12":  (79.4, 12.2, 0, "B"),     # MCU 10uF hugging U1.2 (3V3_SYS) at 5.3 mm!
+        "C13":  (79.4, 9.4, 0, "B"),      # MCU 100nF hugging U1.2 (3V3_SYS)
+        "C12":  (79.4, 12.2, 0, "B"),     # MCU 10uF hugging U1.2 (3V3_SYS)
         "C14":  (79.4, 15.0, 0, "B"),     # MCU 100nF local decoupling
         "R18":  (79.4, 17.8, 0, "B"),     # EN pullup 10k right beside U1.3
         "C15":  (79.4, 20.4, 0, "B"),     # EN RC delay 100nF right beside R18
-        "SW2":  (5.5, 38.5, 90, "B"),     # RST tactile button
-        "SW3":  (5.5, 46.8, 90, "B"),     # BOOT tactile button (8.3mm pitch, clear of SW2!)
+        "SW2":  (5.5, 40.0, 90, "B"),     # RST tactile button (clears J5.8 & H5 boss cleanly!)
+        "SW3":  (5.5, 48.0, 90, "B"),     # BOOT tactile button (clears SW2 & K1 pad!)
 
         # --- DISPLAY, ENCODER, KEYS, RGB DECOUPLING & PULL-UPS ---
-        "R19":  (11.5, 29.3, 0, "B"),     # LCD_BL pulldown 10k (right beside J5 pin 8, clears J4 plug bay & H5!)
+        "R19":  (11.5, 32.0, 0, "B"),     # LCD_BL pulldown 10k (right beside J5 pin 8, clears H5 at y=38.0!)
         "C16":  (13.5, 18.0, 90, "B"),    # LCD 3V3_EXT 100nF
-        "R20":  (60.5, 31.5, 0, "B"),     # EC11 A pullup 10k
-        "R21":  (60.5, 34.0, 0, "B"),     # EC11 A series 10k
-        "C17":  (60.5, 36.5, 0, "B"),     # EC11 A 10nF
-        "R22":  (60.5, 39.0, 0, "B"),     # EC11 B pullup 10k
-        "R25":  (60.5, 41.5, 0, "B"),     # EC11 B series 10k
-        "C18":  (60.5, 44.0, 0, "B"),     # EC11 B 10nF
-        "C22":  (64.0, 31.5, 0, "B"),     # EC11 SW 100nF (clears R20 silkscreen & U1 courtyard!)
-        "C23":  (18.0, 42.5, 0, "B"),     # KEY1 100nF
-        "C24":  (37.05, 42.5, 0, "B"),    # KEY2 100nF
-        "C25":  (56.10, 42.5, 0, "B"),    # KEY3 100nF
+        "R20":  (62.5, 31.0, 0, "B"),     # EC11 A pullup 10k
+        "R21":  (62.5, 33.5, 0, "B"),     # EC11 A series 10k
+        "C17":  (62.5, 36.0, 0, "B"),     # EC11 A 10nF
+        "R22":  (62.5, 38.5, 0, "B"),     # EC11 B pullup 10k
+        "R25":  (62.5, 41.0, 0, "B"),     # EC11 B series 10k
+        "C18":  (62.5, 43.2, 0, "B"),     # EC11 B 10nF (clears K3 Pad 2 at y=45.67 by 1.6mm!)
+        "C22":  (65.5, 31.0, 0, "B"),     # EC11 SW 100nF
+        "C23":  (17.50, 43.3, 0, "B"),    # KEY1 100nF (clears J6 at y=38 & K1 socket!)
+        "C24":  (36.55, 43.3, 0, "B"),    # KEY2 100nF
+        "C25":  (55.60, 43.3, 0, "B"),    # KEY3 100nF
         "C26":  (20.5, 8.2, 0, "B"),      # LED1 100nF
         "C27":  (31.5, 7.6, 0, "B"),      # LED2 100nF
         "C28":  (42.5, 7.6, 0, "B"),      # LED3 100nF
-        "R26":  (25.0, 42.5, 0, "B"),     # EXP_SPI_CS pullup 10k (aligned with C23/C24 row, clears J6 label!)
+        "R26":  (25.5, 43.3, 0, "B"),     # EXP_SPI_CS pullup 10k
 
-        # --- SHT40-BD1B THERMAL ISOLATION ISLAND (Bottom-Right Corner B.Cu) ---
-        "U5":   (76.5, 50.5, 0, "B"),     # SHT40 inside U-slot island
-        "C29":  (76.2, 54.0, 0, "B"),     # SHT40 local 100nF (well inside island, clears slot & H3!)
-        "R6":   (66.5, 48.0, 90, "B"),    # I2C SDA 4.7k pullup (outside thermal slot & clears ENC1)
-        "R7":   (66.5, 52.5, 90, "B"),    # I2C SCL 4.7k pullup
+        # --- SHT40-BD1B THERMAL ISOLATION ISLAND (Bottom-Right Corner B.Cu, well clear of H3=(79.5, 59.5)!) ---
+        "U5":   (76.5, 53.5, 0, "B"),     # SHT40 inside U-slot island
+        "C29":  (76.5, 56.8, 0, "B"),     # SHT40 local 100nF (4.0mm clear of H3!)
+        "R6":   (66.5, 50.5, 90, "B"),    # I2C SDA 4.7k pullup
+        "R7":   (66.5, 55.0, 90, "B"),    # I2C SCL 4.7k pullup
     }
 
     missing = set(comps.keys()) - set(P.keys())
     if missing:
         raise RuntimeError(f"Unplaced components: {sorted(missing)}")
 
-    # Place all 86 schematic footprints
+    # Place all schematic footprints
     placed_fps = {}
     for ref, info in comps.items():
         x, y, rot, side = P[ref]
         fp = load_footprint(info["footprint"])
         fp.SetReference(ref)
         fp.SetValue(info["value"])
+        # Sync exact LCSC code from schematic netlist into PCB footprint properties (100% Single Source of Truth!)
+        if info["lcsc"]:
+            fp.SetField("LCSC", info["lcsc"])
+            if fp.HasField("LCSC Part"):
+                fp.SetField("LCSC Part", info["lcsc"])
         # Tidy silkscreen labels: hide dense passive R/C refs and colliding B.Cu footprint refs
-        # (key connectors & sensors get dedicated, non-overlapping functional silkscreen labels below)
         fp.Reference().SetTextSize(pcbnew.VECTOR2I(pcbnew.FromMM(0.8), pcbnew.FromMM(0.8)))
         fp.Reference().SetTextThickness(pcbnew.FromMM(0.15))
         hide_refs = {
-            "J1", "J2", "J3", "J4", "J6", "SW1", "U1", "U2", "U3", "U4", "U5",
-            "L1", "D1", "Q1", "Q2", "Q3", "Q4", "Q5", "LED4", "LED5", "K1", "K2", "K3",
+            "J1", "J2", "J3", "J4", "J6", "SW1", "SW2", "SW3", "U1", "U2", "U3", "U4", "U5",
+            "L1", "D1", "Q1", "Q2", "Q3", "Q4", "Q5", "Q6", "LED1", "LED2", "LED3", "LED4", "LED5", "K1", "K2", "K3",
         }
         if ref.startswith(("R", "C")) or ref in hide_refs:
             fp.Reference().SetVisible(False)
@@ -607,16 +626,37 @@ def main() -> None:
             if net_name and net_name in net_map:
                 pad.SetNet(net_map[net_name])
 
+        # Add full standard Cherry MX 5-pin mechanical NPTH holes onto K1/K2/K3:
+        #   - Center plastic stem hole: Ø 4.00 mm at exact MX stem center (sx, sy)
+        #   - Left/Right 5-pin PCB stability peg holes: Ø 1.70 mm at (sx ± 5.08, sy)
+        # Enables drop-in installation of ANY 3-pin OR 5-pin MX switch with zero pin trimming!
+        if ref in MX_KEY_STEMS:
+            sx, sy = MX_KEY_STEMS[ref]
+            for hx, hy, hdia in [
+                (sx, sy, 4.00),
+                (sx - 5.08, sy, 1.70),
+                (sx + 5.08, sy, 1.70),
+            ]:
+                npad = pcbnew.PAD(fp)
+                npad.SetNumber("")
+                npad.SetAttribute(pcbnew.PAD_ATTRIB_NPTH)
+                npad.SetShape(pcbnew.PAD_SHAPE_CIRCLE)
+                npad.SetSize(mm(hdia, hdia))
+                npad.SetDrillSize(mm(hdia, hdia))
+                npad.SetLayerSet(pcbnew.PAD.UnplatedHoleMask())
+                npad.SetPosition(mm(hx, hy))
+                fp.Add(npad)
+
         placed_fps[ref] = fp
 
     # Add 6x M2.5 Mounting Holes (4 corners + 2 Backpack lock holes at exact 44.0 mm pitch)
     mounting_holes = [
         ("H1", 4.5, 4.5, "corner_tl"),
         ("H2", 79.5, 4.5, "corner_tr"),
-        ("H3", 79.5, 53.5, "corner_br"),
-        ("H4", 4.5, 53.5, "corner_bl"),
-        ("H5", 11.0, 35.0, "backpack_left"),
-        ("H6", 55.0, 35.0, "backpack_right"),
+        ("H3", 79.5, 59.5, "corner_br"),
+        ("H4", 4.5, 59.5, "corner_bl"),
+        ("H5", 11.0, 38.0, "backpack_left"),
+        ("H6", 55.0, 38.0, "backpack_right"),
     ]
     for href, hx, hy, _role in mounting_holes:
         hfp = load_footprint("MountingHole:MountingHole_2.7mm_M2.5")
@@ -627,9 +667,9 @@ def main() -> None:
         hfp.SetPosition(mm(hx, hy))
         board.Add(hfp)
 
-    # Board outline (84 x 58 mm, R=2.5 mm) + SHT40 thermal isolation slots
+    # Board outline (84 x 64 mm, R=2.5 mm) + SHT40 thermal isolation slots around (76.5, 53.5)
     add_rounded_rect_outline(board, BOARD_W, BOARD_H, CORNER_R)
-    add_sht40_thermal_slots(board, 76.5, 50.5)
+    add_sht40_thermal_slots(board, 76.5, 53.5)
 
     # ESP32-S3 Wi-Fi/BLE Antenna 4-Layer Keepout Zone (x=[56.0..76.5], y=[0.0..7.2])
     add_keepout_zone(board, 56.0, 0.0, 76.5, 7.2)
@@ -639,15 +679,18 @@ def main() -> None:
     add_copper_zone(board, net_map["3V3_SYS"], pcbnew.In2_Cu, 0.4, 0.4, BOARD_W - 0.4, BOARD_H - 0.4, priority=1)
 
     # Clean informative silkscreen markings on both sides (zero overlap with pads, slots, or bodies)
-    add_silk_text(board, "DeskPod V0.1", 28.0, 12.0, pcbnew.F_SilkS, size=1.4, bold=True)
-    add_silk_text(board, "KEY1", 18.0, 55.2, pcbnew.F_SilkS, size=0.9)
-    add_silk_text(board, "KEY2", 37.05, 55.2, pcbnew.F_SilkS, size=0.9)
-    add_silk_text(board, "KEY3", 56.10, 55.2, pcbnew.F_SilkS, size=0.9)
+    add_silk_text(board, "DeskPod V0.1", 67.5, 13.5, pcbnew.F_SilkS, size=1.3, bold=True)
+    add_silk_text(board, "L1", 22.5, 6.8, pcbnew.F_SilkS, size=0.8)
+    add_silk_text(board, "L2", 31.5, 6.8, pcbnew.F_SilkS, size=0.8)
+    add_silk_text(board, "L3", 40.5, 6.8, pcbnew.F_SilkS, size=0.8)
+    add_silk_text(board, "KEY1", MX_KEY_STEMS["K1"][0], 61.6, pcbnew.F_SilkS, size=0.9)
+    add_silk_text(board, "KEY2", MX_KEY_STEMS["K2"][0], 61.6, pcbnew.F_SilkS, size=0.9)
+    add_silk_text(board, "KEY3", MX_KEY_STEMS["K3"][0], 61.6, pcbnew.F_SilkS, size=0.9)
 
     add_silk_text(board, "J1 USB-C", 14.5, 9.6, pcbnew.B_SilkS, size=0.85, bold=True)
-    add_silk_text(board, "SW1 PWR", 26.5, 6.8, pcbnew.B_SilkS, size=0.85, bold=True)
-    add_silk_text(board, "J2 QWIIC1", 37.0, 7.4, pcbnew.B_SilkS, size=0.8)
-    add_silk_text(board, "J3 QWIIC2", 47.8, 7.4, pcbnew.B_SilkS, size=0.8)
+    add_silk_text(board, "SW1 PWR", 26.5, 6.1, pcbnew.B_SilkS, size=0.8, bold=True)
+    add_silk_text(board, "J2 QWIIC1", 37.0, 6.8, pcbnew.B_SilkS, size=0.8)
+    add_silk_text(board, "J3 QWIIC2", 47.8, 6.8, pcbnew.B_SilkS, size=0.8)
     add_silk_text(board, "J4 BAT", 17.5, 31.2, pcbnew.B_SilkS, size=0.85, bold=True)
     # Derive J4 '+' (V_BAT) and '-' (GND) markings directly from actual pad coordinates (zero polarity-flip risk!)
     for pad in placed_fps["J4"].Pads():
@@ -658,19 +701,19 @@ def main() -> None:
         elif pad.GetNumber() == "1" and pad.GetNetname() == "GND":
             dx = -2.4 if px < 17.5 else 2.4
             add_silk_text(board, "-", px + dx, py - 1.5, pcbnew.B_SilkS, size=1.1, bold=True)
-    add_silk_text(board, "J6 BACKPACK 16P", 33.0, 39.8, pcbnew.B_SilkS, size=0.9, bold=True)
+    add_silk_text(board, "J6 BACKPACK 16P", 33.0, 34.2, pcbnew.B_SilkS, size=0.9, bold=True)
     for pad in placed_fps["J6"].Pads():
         if pad.GetNumber() == "1":
             p1x, p1y = pcbnew.ToMM(pad.GetPosition().x), pcbnew.ToMM(pad.GetPosition().y)
             add_silk_text(board, "1", p1x + 2.5, p1y, pcbnew.B_SilkS, size=0.9, bold=True)
             break
-    add_silk_text(board, "RST", 5.5, 33.8, pcbnew.B_SilkS, size=0.85, bold=True)
-    add_silk_text(board, "BOOT", 9.8, 44.5, pcbnew.B_SilkS, size=0.85, bold=True)
-    add_silk_text(board, "U5 SHT40", 76.5, 48.2, pcbnew.B_SilkS, size=0.8, bold=True)
-    add_silk_text(board, "K1", 18.0, 54.4, pcbnew.B_SilkS, size=0.85)
-    add_silk_text(board, "K2", 37.05, 54.4, pcbnew.B_SilkS, size=0.85)
-    add_silk_text(board, "K3", 56.10, 54.4, pcbnew.B_SilkS, size=0.85)
-    add_silk_text(board, "DeskPod V0.1  gengshenchen", 37.05, 56.5, pcbnew.B_SilkS, size=0.85)
+    add_silk_text(board, "RST", 5.5, 35.6, pcbnew.B_SilkS, size=0.85, bold=True)
+    add_silk_text(board, "BOOT", 5.5, 52.8, pcbnew.B_SilkS, size=0.85, bold=True)
+    add_silk_text(board, "U5 SHT40", 76.5, 51.2, pcbnew.B_SilkS, size=0.8, bold=True)
+    add_silk_text(board, "K1", MX_KEY_STEMS["K1"][0], 56.6, pcbnew.B_SilkS, size=0.85)
+    add_silk_text(board, "K2", MX_KEY_STEMS["K2"][0], 56.6, pcbnew.B_SilkS, size=0.85)
+    add_silk_text(board, "K3", MX_KEY_STEMS["K3"][0], 56.6, pcbnew.B_SilkS, size=0.85)
+    add_silk_text(board, "DeskPod V0.1  gengshenchen", 36.55, 62.0, pcbnew.B_SilkS, size=0.85)
 
     # Drop collision-checked 0.60/0.30 mm fanout vias from every SMD GND / 3V3_SYS pad to In1/In2 planes
     add_plane_fanouts(board, ("GND", "3V3_SYS"))
@@ -698,10 +741,10 @@ def main() -> None:
     dsn_txt = re.sub(r"\(clearance 120\)", "(clearance 135)", dsn_txt)
     dsn_txt = re.sub(r"\(width 500\)", "(width 450)", dsn_txt)
     dsn_txt = re.sub(r"\(width 200\)", "(width 160)", dsn_txt)
-    # Insert padded keepout rects around the 2 SHT40 milled slots (0.45mm margin > 0.30mm DRC edge rule)
+    # Insert padded keepout rects around the 2 SHT40 milled slots around U5=(76.5, 53.5)
     slot_keepouts = (
-        '    (keepout "sht40_slot_L" (polygon signal 0 71650 -46050 73750 -46050 73750 -52350 71650 -52350 71650 -46050))\n'
-        '    (keepout "sht40_slot_T" (polygon signal 0 73850 -45050 80750 -45050 80750 -47150 73850 -47150 73850 -45050))\n'
+        '    (keepout "sht40_slot_L" (polygon signal 0 71650 -49050 73750 -49050 73750 -55350 71650 -55350 71650 -49050))\n'
+        '    (keepout "sht40_slot_T" (polygon signal 0 73850 -48050 80750 -48050 80750 -50150 73850 -50150 73850 -48050))\n'
     )
     dsn_txt = dsn_txt.replace("    (plane GND", slot_keepouts + "    (plane GND", 1)
     DSN_OUT.write_text(dsn_txt, encoding="utf-8")
@@ -722,40 +765,45 @@ def main() -> None:
             for h, x, y, role in mounting_holes
         ],
         "front_features": {
-            "ips_169_display": {"header_ref": "J5", "header_xy_mm": [7.5, 11.5], "window_center_xy_mm": [31.5, 25.0], "window_wh_mm": [32.0, 24.5]},
-            "ec11_knob": {"ref": "ENC1", "xy_mm": [70.5, 37.0], "shaft_clearance_dia_mm": 8.0, "knob_od_mm": 18.0},
+            "ips_169_display": {
+                "header_ref": "J5",
+                "header_xy_mm": [7.5, 14.91],
+                "window_center_xy_mm": [28.5, 23.80],
+                "window_wh_mm": [34.0, 28.6],
+            },
+            "ec11_knob": {"ref": "ENC1", "xy_mm": [73.0, 36.5], "shaft_clearance_dia_mm": 8.0, "knob_od_mm": 18.0},
             "mechanical_keys": [
-                {"ref": "K1", "xy_mm": [18.0, 50.0], "cutout_mm": [14.0, 14.0]},
-                {"ref": "K2", "xy_mm": [37.05, 50.0], "cutout_mm": [14.0, 14.0]},
-                {"ref": "K3", "xy_mm": [56.10, 50.0], "cutout_mm": [14.0, 14.0]},
+                {"ref": "K1", "xy_mm": list(MX_KEY_STEMS["K1"]), "cutout_mm": [14.0, 14.0]},
+                {"ref": "K2", "xy_mm": list(MX_KEY_STEMS["K2"]), "cutout_mm": [14.0, 14.0]},
+                {"ref": "K3", "xy_mm": list(MX_KEY_STEMS["K3"]), "cutout_mm": [14.0, 14.0]},
             ],
-            "rgb_led_bar": {"refs": ["LED1", "LED2", "LED3"], "y_mm": 8.2, "xs_mm": [20.5, 31.5, 42.5]},
+            "rgb_led_bar": {"refs": ["LED1", "LED2", "LED3"], "y_mm": 4.6, "xs_mm": [22.5, 31.5, 40.5]},
         },
         "rear_edge_ports_y0": {
             "usb_c": {"ref": "J1", "x_mm": 14.5, "plug_cutout_wh_mm": [12.5, 7.5]},
-            "power_switch": {"ref": "SW1", "x_mm": 26.5, "slot_wh_mm": [7.5, 3.5]},
-            "qwiic_1": {"ref": "J2", "x_mm": 37.0, "cutout_wh_mm": [7.0, 4.5]},
-            "qwiic_2": {"ref": "J3", "x_mm": 47.0, "cutout_wh_mm": [7.0, 4.5]},
+            "power_switch": {"ref": "SW1", "x_mm": 26.5, "slot_wh_mm": [9.0, 4.5]},
+            "qwiic_1": {"ref": "J2", "x_mm": 37.0, "cutout_wh_mm": [7.4, 4.8]},
+            "qwiic_2": {"ref": "J3", "x_mm": 47.0, "cutout_wh_mm": [7.4, 4.8]},
         },
         "rear_face_buttons_bcu": {
-            "rst": {"ref": "SW2", "xy_mm": [5.5, 38.5], "pinhole_dia_mm": 2.2},
-            "boot": {"ref": "SW3", "xy_mm": [5.5, 46.8], "pinhole_dia_mm": 2.2},
+            "rst": {"ref": "SW2", "xy_mm": [5.5, 40.0], "pinhole_dia_mm": 2.2},
+            "boot": {"ref": "SW3", "xy_mm": [5.5, 48.0], "pinhole_dia_mm": 2.2},
         },
         "battery_connector_bcu": {
             "ref": "J4",
             "xy_mm": [17.5, 25.0],
             "mating_direction": "+Y",
-            "clear_plug_bay_xy_mm": [[14.0, 29.4], [22.0, 46.5]],
+            "clear_plug_bay_xy_mm": [[14.0, 29.4], [22.0, 44.0]],
         },
         "rear_backpack_interface": {
             "header_ref": "J6",
-            "header_xy_mm": [33.0, 35.0],
-            "m2_5_mount_holes_xy_mm": [[11.0, 35.0], [55.0, 35.0]],
+            "header_xy_mm": [33.0, 38.0],
+            "m2_5_mount_holes_xy_mm": [[11.0, 38.0], [55.0, 38.0]],
             "mount_pitch_mm": 44.0,
         },
         "thermal_sensor_vent": {
             "ref": "U5",
-            "xy_mm": [76.5, 50.5],
+            "xy_mm": [76.5, 53.5],
             "vent_grille_wh_mm": [10.0, 8.0],
         },
     }
