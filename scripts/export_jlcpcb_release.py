@@ -3,9 +3,9 @@
 
 Outputs under releases/v0.1/:
   - deskpod_v0.1_gerber.zip                   (11 Gerber layers + PTH/NPTH Excellon drills)
-  - deskpod_v0.1_bom_jlc_bottom_smt.csv       (Recommended Economy: Bottom-only SMT, 78 parts)
+  - deskpod_v0.1_bom_jlc_bottom_smt.csv       (Recommended Economy: Bottom-only SMT, 82 parts)
   - deskpod_v0.1_cpl_jlc_bottom_smt.csv       (Verified Aux-Origin CPL with JLCPCB Bottom rotation)
-  - deskpod_v0.1_bom_jlc_full_smt.csv         (Full Turnkey Double-Side SMT, 81 parts incl. LED1-3)
+  - deskpod_v0.1_bom_jlc_full_smt.csv         (Full Turnkey Double-Side SMT, 85 parts incl. LED1-3)
   - deskpod_v0.1_cpl_jlc_full_smt.csv         (Verified Aux-Origin CPL for Top + Bottom)
   - deskpod_v0.1_hand_solder_and_modules.csv  (THT connectors + external screen/battery/switches)
   - ORDER_AND_DFM_CHECKLIST.md                (Live stock audit, cost estimate & 3D preview checklist)
@@ -147,7 +147,7 @@ def natural_sort_key(ref: str) -> tuple[str, int]:
 
 
 def extract_board_placements(comps: dict[str, dict[str, str]]) -> list[dict]:
-    """Compute exact JLCPCB CPL coordinates relative to Auxiliary Axis Origin (0, 58 mm)
+    """Compute exact JLCPCB CPL coordinates relative to Auxiliary Axis Origin (0, 64 mm)
     and verified JLCPCB rotation formula:
       - Top (F.Cu):    rot_jlc = kicad_rot % 360
       - Bottom (B.Cu): rot_jlc = (180 - kicad_rot) % 360
@@ -239,7 +239,7 @@ def write_hand_solder_bom() -> pathlib.Path:
         ("J6", "2x8 2.54mm Female Pin Header (Optional DNP on first build)", "可选不焊", 0, "Leave unsoldered if no rear backpack yet -> extra room for 502540 battery"),
         ("LED1,LED2,LED3", "WS2812C-2020-V6 (ONLY if ordering Bottom-only SMT!)", "C55109522", 3, "Top SMD — keep hot air <= 260C"),
         ("LCD1", "1.69\" 240x280 IPS ST7789 8-Pin SPI Blue Module (Unsoldered pins!)", "淘宝 ~¥9.5", 1, "Buy '不焊针' version; wire 1:GND..8:BLK to J5 & tape glass flush behind top_shell window"),
-        ("BAT1", "3.7V 500mAh 502540 LiPo (5x25x40mm) w/ PCM & JST-PH 2.0 Plug", "淘宝 ~¥10-12", 1, "Solder R3=4.7k (C23162 -> 255mA 0.5C)! VERIFY RED=+ / BLACK=- before plugging into J4!"),
+        ("BAT1", "3.7V 500mAh 502540 LiPo (5x25x40mm) w/ PCM & JST-PH 2.0 Plug", "淘宝 ~¥10-12", 1, "R3=4.7k (C23162 -> 255mA 0.51C)! J4 notch UP: Left=BLACK(-), Right=RED(+)! VERIFY before plugging!"),
         ("SW_MX", "3x MX Mechanical Switches (3-pin or 5-pin!) + 1U Keycaps", "淘宝 ~¥8", 3, "Full 5-pin NPTH holes on PCB; drop-in through 1.5mm switch plate"),
         ("KNOB", "6mm D-Shaft CNC Aluminum Knurled Knob (OD 15-17mm)", "淘宝 ~¥6", 1, "Press-fit onto ENC1 20mm D-shaft"),
         ("FASTENERS", "6x M2.5x4mm OD3.5mm Knurled Brass Inserts + 4x M2.5x12mm Pan/Socket Screws", "淘宝 ~¥5", 6, "SLA resin shell: glue brass inserts with tiny drop of 502/epoxy (DO NOT heat-set SLA resin!)"),
@@ -301,7 +301,7 @@ def write_order_checklist(bottom_rows: list[dict], full_rows: list[dict]) -> pat
         "J1": "USB-C 金属插口朝上（伸出 y=0 板边约 1.4 mm），16 根 SMD 引脚在板内侧",
         "J2": "Qwiic SH1.0 白色开口朝上（y=0 板边），4 根焊脚在板内侧",
         "J3": "同 J2 开口朝上（y=0 板边）",
-        "J4": "锂电池 JST-PH 2.0 白色开口**朝下（朝向板内空旷区）**，右侧 `+`（V_BAT）、左侧 `-`（GND）",
+        "J4": "锂电池 JST-PH 2.0 白色开口**朝下（朝向板内空旷区）**，防呆缺口朝上正看开口：右侧 `+`（红线 V_BAT）、左侧 `-`（黑线 GND）",
         "SW1": "MSK12C02 拨动开关塑料拨柄朝上伸出 y=0 板边",
         "LED1": "正面顶边 RGB 灯珠，缺角标识（Pin 1 DOUT）朝左上（正面视图）",
         "LED4": "0603 红光充电灯，绿色阴极点朝右（接 R4→TP4056 CHRG，背面视图）",

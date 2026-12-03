@@ -6761,7 +6761,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "10nF"
+		(property "Value" "100nF"
 			(at 0 -4 180)
 			(layer "B.Fab")
 			(hide yes)
@@ -12628,7 +12628,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "10nF"
+		(property "Value" "100nF"
 			(at 0 -4 180)
 			(layer "B.Fab")
 			(hide yes)
@@ -19894,7 +19894,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "2.2k (545mA)"
+		(property "Value" "4.7k (255mA)"
 			(at 0 -4 180)
 			(layer "B.Fab")
 			(hide yes)

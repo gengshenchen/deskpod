@@ -1959,7 +1959,7 @@
 		)
 		(embedded_fonts no)
 	)
-	(symbol "lcsc:0603WAF2201T5E"
+	(symbol "lcsc:0603WAF4701T5E"
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
@@ -1975,7 +1975,7 @@
 				)
 			)
 		)
-		(property "Value" "0603WAF2201T5E"
+		(property "Value" "0603WAF4701T5E"
 			(at 0 -5.08 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1996,7 +1996,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://lcsc.com/product-detail/Chip-Resistor-Surface-Mount-UniOhm_2-2KR-2201-1_C4190.html"
+		(property "Datasheet" "https://lcsc.com/product-detail/Chip-Resistor-Surface-Mount-UniOhm_4-7KR-4701-1_C23162.html"
 			(at 0 -10.16 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2007,7 +2007,7 @@
 				)
 			)
 		)
-		(property "Description" "2.2KΩ (2201) ±1%"
+		(property "Description" "4.7KΩ (4701) ±1%"
 			(at 0 0 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2029,7 +2029,7 @@
 				)
 			)
 		)
-		(property "MPN" "0603WAF2201T5E"
+		(property "MPN" "0603WAF4701T5E"
 			(at 0 -15.24 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2040,7 +2040,7 @@
 				)
 			)
 		)
-		(property "LCSC Part" "C4190"
+		(property "LCSC Part" "C23162"
 			(at 0 -17.78 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2062,7 +2062,7 @@
 				)
 			)
 		)
-		(symbol "0603WAF2201T5E_0_1"
+		(symbol "0603WAF4701T5E_0_1"
 			(rectangle
 				(start -2.54 1.02)
 				(end 2.54 -1.02)
@@ -5995,7 +5995,7 @@
 		(fill (type none))
 		(uuid "01792321-e2b3-5f1f-ad37-050dec6e89c9")
 	)
-	(text "1B. TP4056 1S LiPo Charger (545 mA) & Battery JST-PH" (exclude_from_sim no) (at 160.02 21.59 0)
+	(text "1B. TP4056 1S LiPo Charger (255 mA / 502540) & Battery JST-PH" (exclude_from_sim no) (at 160.02 21.59 0)
 		(effects (font (size 2.0 2.0) bold) (justify left top))
 		(uuid "e4b92999-85b0-597d-b401-584dd02c4860")
 	)
@@ -6163,13 +6163,13 @@
 		(pin "1" (uuid "96e76de2-fe20-5284-87c8-77f288b60090"))
 		(instances (project "deskpod" (path "/0299db8f-db08-59cf-9bd7-0f2b1a4ded6a/06bcb276-8f32-5946-9dc1-b1423747af1e" (reference "#PWR06bc016") (unit 1))))
 	)
-	(symbol (lib_id "lcsc:0603WAF2201T5E") (at 172.7200 91.4400 90) (unit 1)
+	(symbol (lib_id "lcsc:0603WAF4701T5E") (at 172.7200 91.4400 90) (unit 1)
 		(exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
 		(uuid "920048de-45a2-5860-808a-c1aed4cc1771")
 		(property "Reference" "R3" (at 175.2600 88.9000 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
-		(property "Value" "2.2k (545mA)" (at 175.2600 93.9800 0)
+		(property "Value" "4.7k (255mA)" (at 175.2600 93.9800 0)
 			(effects (font (size 1.27 1.27)) (justify left))
 		)
 		(property "Footprint" "lcsc:R0603" (at 172.7200 91.4400 0)
@@ -6178,7 +6178,7 @@
 		(property "Datasheet" "" (at 172.7200 91.4400 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "LCSC" "C4190" (at 172.7200 91.4400 0)
+		(property "LCSC" "C23162" (at 172.7200 91.4400 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "d12ebaec-ca95-515a-9643-aef45222817e"))

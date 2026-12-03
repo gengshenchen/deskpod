@@ -2,7 +2,7 @@
 """Generate DeskPod V0.1 4-layer KiCad 10 PCB from build/deskpod.net.
 
 Features:
-  - 84 x 58 mm 4-layer board (within JLCPCB 100x100 mm promo tier) with 2.5 mm rounded corners
+  - 84 x 64 mm 4-layer board (within JLCPCB 100x100 mm promo tier) with 2.5 mm rounded corners
   - Auxiliary Axis Origin at bottom-left (0, 58 mm) for JLCPCB SMT CPL coordinates
   - Ergonomic DeskPod placement:
       * Front (F.Cu): 1.69" IPS display header (J5), EC11 knob (ENC1), 3x MX switches (K1-K3 at 19.05mm pitch),
@@ -500,7 +500,7 @@ def main() -> None:
         "C1":   (19.5, 14.5, 0, "B"),     # VBUS 10uF
         "C2":   (19.5, 17.0, 0, "B"),     # VBUS 100nF
         "U2":   (28.0, 14.8, 0, "B"),     # TP4056 LiPo Charger
-        "R3":   (28.0, 20.5, 0, "B"),     # TP4056 PROG 2.2k
+        "R3":   (28.0, 20.5, 0, "B"),     # TP4056 PROG 4.7k (255mA for 502540 500mAh)
         "C3":   (23.5, 15.0, 90, "B"),    # TP4056 VCC 10uF
         "C4":   (33.0, 15.0, 90, "B"),    # TP4056 BAT 10uF
         "LED4": (33.5, 9.5, 0, "B"),      # Red Charging LED
@@ -564,10 +564,10 @@ def main() -> None:
         "C16":  (13.5, 18.0, 90, "B"),    # LCD 3V3_EXT 100nF
         "R20":  (62.5, 31.0, 0, "B"),     # EC11 A pullup 10k
         "R21":  (62.5, 33.5, 0, "B"),     # EC11 A series 10k
-        "C17":  (62.5, 36.0, 0, "B"),     # EC11 A 10nF
+        "C17":  (62.5, 36.0, 0, "B"),     # EC11 A 100nF (1.0ms RC debounce)
         "R22":  (62.5, 38.5, 0, "B"),     # EC11 B pullup 10k
         "R25":  (62.5, 41.0, 0, "B"),     # EC11 B series 10k
-        "C18":  (62.5, 43.2, 0, "B"),     # EC11 B 10nF (clears K3 Pad 2 at y=45.67 by 1.6mm!)
+        "C18":  (62.5, 43.2, 0, "B"),     # EC11 B 100nF (clears K3 Pad 2 at y=45.67 by 1.6mm!)
         "C22":  (65.5, 31.0, 0, "B"),     # EC11 SW 100nF
         "C23":  (17.50, 43.3, 0, "B"),    # KEY1 100nF (clears J6 at y=38 & K1 socket!)
         "C24":  (36.55, 43.3, 0, "B"),    # KEY2 100nF

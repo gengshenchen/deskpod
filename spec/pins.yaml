@@ -285,14 +285,14 @@ pins:
     net: "ENC_A"
     direction: "INPUT_PULLUP"
     subsystem: "input"
-    notes: "EC11 旋转编码器 A 相（10k 上拉 + 10k/10nF 硬件 RC 消抖）"
+    notes: "EC11 旋转编码器 A 相（10k 上拉 + 10k/100nF 硬件 RC 消抖，τ=1.0ms）"
 
   - gpio: 48
     macro: "PIN_ENC_B"
     net: "ENC_B"
     direction: "INPUT_PULLUP"
     subsystem: "input"
-    notes: "EC11 旋转编码器 B 相（10k 上拉 + 10k/10nF 硬件 RC 消抖）"
+    notes: "EC11 旋转编码器 B 相（10k 上拉 + 10k/100nF 硬件 RC 消抖，τ=1.0ms）"
 
 # 背面标准化 16-Pin 扩展背夹连接器定义（2x8 2.54mm 排母，双 M2.5 定位孔距 44.0 mm）
 backpack_connector_2x8:

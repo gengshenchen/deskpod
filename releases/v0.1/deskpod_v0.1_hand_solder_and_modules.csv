@@ -4,7 +4,7 @@ J5,8x 3-4cm 28/30AWG Soft Silicone Wires (DO NOT solder 8.5mm header for V0.1!),
 J6,2x8 2.54mm Female Pin Header (Optional DNP on first build),可选不焊,0,Leave unsoldered if no rear backpack yet -> extra room for 502540 battery
 "LED1,LED2,LED3",WS2812C-2020-V6 (ONLY if ordering Bottom-only SMT!),C55109522,3,Top SMD — keep hot air <= 260C
 LCD1,"1.69"" 240x280 IPS ST7789 8-Pin SPI Blue Module (Unsoldered pins!)",淘宝 ~¥9.5,1,Buy '不焊针' version; wire 1:GND..8:BLK to J5 & tape glass flush behind top_shell window
-BAT1,3.7V 500mAh 502540 LiPo (5x25x40mm) w/ PCM & JST-PH 2.0 Plug,淘宝 ~¥10-12,1,Solder R3=4.7k (C23162 -> 255mA 0.5C)! VERIFY RED=+ / BLACK=- before plugging into J4!
+BAT1,3.7V 500mAh 502540 LiPo (5x25x40mm) w/ PCM & JST-PH 2.0 Plug,淘宝 ~¥10-12,1,"R3=4.7k (C23162 -> 255mA 0.51C)! J4 notch UP: Left=BLACK(-), Right=RED(+)! VERIFY before plugging!"
 SW_MX,3x MX Mechanical Switches (3-pin or 5-pin!) + 1U Keycaps,淘宝 ~¥8,3,Full 5-pin NPTH holes on PCB; drop-in through 1.5mm switch plate
 KNOB,6mm D-Shaft CNC Aluminum Knurled Knob (OD 15-17mm),淘宝 ~¥6,1,Press-fit onto ENC1 20mm D-shaft
 FASTENERS,6x M2.5x4mm OD3.5mm Knurled Brass Inserts + 4x M2.5x12mm Pan/Socket Screws,淘宝 ~¥5,6,SLA resin shell: glue brass inserts with tiny drop of 502/epoxy (DO NOT heat-set SLA resin!)

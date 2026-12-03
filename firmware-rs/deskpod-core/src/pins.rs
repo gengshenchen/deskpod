@@ -33,8 +33,8 @@ pub const PIN_EXP_SPI_CS: u8 = 39; // EXP_SPI_CS: 背面扩展槽 SPI 片选（1
 pub const PIN_I2S_BCLK: u8 = 40; // I2S_BCLK: 背面扩展槽 I2S 位时钟
 pub const PIN_I2S_WS: u8 = 41; // I2S_WS: 背面扩展槽 I2S 声道时钟 (LRCK)
 pub const PIN_I2S_DOUT: u8 = 42; // I2S_DOUT: 背面扩展槽 I2S 音频输出（接 MAX98357A）
-pub const PIN_ENC_A: u8 = 47; // ENC_A: EC11 旋转编码器 A 相（10k 上拉 + 10k/10nF 硬件 RC 消抖）
-pub const PIN_ENC_B: u8 = 48; // ENC_B: EC11 旋转编码器 B 相（10k 上拉 + 10k/10nF 硬件 RC 消抖）
+pub const PIN_ENC_A: u8 = 47; // ENC_A: EC11 旋转编码器 A 相（10k 上拉 + 10k/100nF 硬件 RC 消抖，τ=1.0ms）
+pub const PIN_ENC_B: u8 = 48; // ENC_B: EC11 旋转编码器 B 相（10k 上拉 + 10k/100nF 硬件 RC 消抖，τ=1.0ms）
 
 // --- I2C Device Addresses ---
 pub const I2C_ADDR_SHT40_BD1B_R2: u8 = 0x45; // 注意 -BD1B 变体 I2C 地址为 0x45（-AD1B 为 0x44）

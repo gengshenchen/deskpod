@@ -400,7 +400,7 @@ def main() -> None:
     root_sh.note(
         20.32, 30.48,
         "Architecture (4-Layer PCB 84x64 mm, JLCPCB Fab / DIY Hand-Solder):\n"
-        "  * 01 Power: USB-C (5.1k CC) + USBLC6 ESD + TP4056 (545mA) + Power Path (SS34/AO3401A)\n"
+        "  * 01 Power: USB-C (5.1k CC) + USBLC6 ESD + TP4056 (255mA, R3=4.7k) + Power Path (SS34/AO3401A)\n"
         "              + MSK12C02->Q6(AO3401A 4A) Master Switch + SY8089AAAC 2A Buck + 3V3_EXT & VSYS_LED\n"
         "  * 02 MCU:   ESP32-S3-WROOM-1-N16R8 (16MB Flash, 8MB Octal PSRAM; GPIO35-37/45/46 NC)\n"
         "  * 03 IO:    1.69-inch IPS (ST7789) + EC11 Knob + 3x MX 5-Pin Keys + 3x WS2812C + SHT40 (0x45)\n"
@@ -466,8 +466,8 @@ def main() -> None:
     sh1.stub_global(u4["5"], "VBUS_5V", 5.08)
     sh1.stub_global(u4["6"], "USB_DM", 5.08)
 
-    # --- 1B: TP4056 LiPo Charger (545 mA) & Battery Connector ---
-    sh1.box(157.48, 17.78, 132.08, 99.06, "1B. TP4056 1S LiPo Charger (545 mA) & Battery JST-PH")
+    # --- 1B: TP4056 LiPo Charger (255 mA, 0.51C for 502540 500mAh) & Battery Connector ---
+    sh1.box(157.48, 17.78, 132.08, 99.06, "1B. TP4056 1S LiPo Charger (255 mA / 502540) & Battery JST-PH")
     u2 = sh1.place(S["TP4056"], "U2", "TP4056", 203.2, 55.88, ref_offset=(0, -11.43), val_offset=(0, 11.43))
     sh1.stub_global(u2["1"], "GND", 3.81, S["GND"])
     sh1.stub_local(u2["2"], "TP_PROG", 5.08)
@@ -479,7 +479,7 @@ def main() -> None:
     sh1.stub_global(u2["8"], "VBUS_5V", 5.08)
     sh1.stub_global(u2["9"], "GND", 3.81, S["GND"])
 
-    r3 = sh1.place(S["R2K2"], "R3", "2.2k (545mA)", 172.72, 91.44, rot=90, ref_offset=(2.54, -2.54), val_offset=(2.54, 2.54))
+    r3 = sh1.place(S["R4K7"], "R3", "4.7k (255mA)", 172.72, 91.44, rot=90, ref_offset=(2.54, -2.54), val_offset=(2.54, 2.54))
     sh1.stub_local(r3["2"], "TP_PROG", 2.54)
     sh1.stub_global(r3["1"], "GND", 2.54, S["GND"])
 
@@ -787,7 +787,7 @@ def main() -> None:
     r21 = sh3.place(S["R10K"], "R21", "10k", 205.74, 45.72, rot=0, ref_offset=(-2.54, -3.81), val_offset=(-2.54, 3.81))
     sh3.stub_local(r21["1"], "ENC_A_RAW", 3.81)
     sh3.stub_global(r21["2"], "ENC_A", 3.81)
-    c17 = sh3.place(S["C10N"], "C17", "10nF", 228.6, 45.72, rot=90, ref_offset=(2.54, -2.54), val_offset=(2.54, 2.54))
+    c17 = sh3.place(S["C100N"], "C17", "100nF", 228.6, 45.72, rot=90, ref_offset=(2.54, -2.54), val_offset=(2.54, 2.54))
     sh3.stub_global(c17["2"], "ENC_A", 2.54)
     sh3.stub_global(c17["1"], "GND", 2.54, S["GND"])
 
@@ -797,7 +797,7 @@ def main() -> None:
     r25 = sh3.place(S["R10K"], "R25", "10k", 205.74, 83.82, rot=0, ref_offset=(-2.54, -3.81), val_offset=(-2.54, 3.81))
     sh3.stub_local(r25["1"], "ENC_B_RAW", 3.81)
     sh3.stub_global(r25["2"], "ENC_B", 3.81)
-    c18 = sh3.place(S["C10N"], "C18", "10nF", 228.6, 83.82, rot=90, ref_offset=(2.54, -2.54), val_offset=(2.54, 2.54))
+    c18 = sh3.place(S["C100N"], "C18", "100nF", 228.6, 83.82, rot=90, ref_offset=(2.54, -2.54), val_offset=(2.54, 2.54))
     sh3.stub_global(c18["2"], "ENC_B", 2.54)
     sh3.stub_global(c18["1"], "GND", 2.54, S["GND"])
 

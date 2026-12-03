@@ -34,7 +34,7 @@ RELEASE_ENC_DIR = ROOT / "releases" / "v0.1" / "enclosure"
 RENDER_DIR = ROOT / "build" / "enclosure_render"
 
 # 3D-printing mechanical design constants (AGENTS.md §3.6 — 三维猴 resin/nylon/FDM)
-CLEARANCE = 0.30          # Per-side XY assembly clearance around 84x58mm PCB
+CLEARANCE = 0.30          # Per-side XY assembly clearance around 84x64mm PCB
 WALL = 2.0                # Structural outer wall thickness (>= 1.6 mm prevents warp)
 LIP_OVERLAP = 1.2         # Alignment step height between top & bottom shells
 PCB_T = 1.60              # Nominal 4-layer PCB thickness (B.Cu at Z=0, F.Cu at Z=1.60)
@@ -427,7 +427,7 @@ def build_30deg_stand(dims: dict) -> bd.Part:
 
 
 def verify_pcb_fit(top_shell: bd.Part, bottom_shell: bd.Part, dims: dict) -> dict:
-    """Verify exact geometric fit & ZERO B-Rep collision against BOTH the 84x58x1.6mm substrate
+    """Verify exact geometric fit & ZERO B-Rep collision against BOTH the 84x64x1.6mm substrate
     AND all 415 real 3D component solids exported in build/board.step!"""
     bw = dims["board"]["width_mm"]
     bh = dims["board"]["height_mm"]
@@ -677,7 +677,7 @@ def main() -> None:
     print("[3/5] Generating Detachable 30° Ergonomic Desktop Stand...")
     stand = build_30deg_stand(dims)
 
-    print("[4/5] Running 3D interference & clearance verification against 84x58x1.6mm PCB...")
+    print("[4/5] Running 3D interference & clearance verification against 84x64x1.6mm PCB...")
     stats = verify_pcb_fit(top_shell, bottom_shell, dims)
     sb = stand.bounding_box()
     stats["stand_bbox_mm"] = [round(sb.size.X, 2), round(sb.size.Y, 2), round(sb.size.Z, 2)]

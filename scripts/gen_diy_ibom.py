@@ -53,7 +53,7 @@ POLARITY_NOTES = {
     "J1": "【重点】16 脚 USB-C 插座，金属外壳定位脚先卡入通孔，插口朝顶边伸出；用钢网刷锡膏或针筒锡膏+热风吹焊最防连锡。",
     "J2": "【防呆】Qwiic SH1.0 卧贴座，白色插口朝向顶边板外，4 根细脚在板内侧。",
     "J3": "【防呆】同 J2，白色插口朝顶边板外。",
-    "J4": "【极性·防呆】锂电池 JST-PH 2.0 卧贴座，白色开口朝向板内空旷区（背离顶边），红点处为正极 + (V_BAT)。插电池前务必核对红=+黑=-！",
+    "J4": "【极性·防呆】锂电池 JST-PH 2.0 卧贴座，白色开口朝向板内空旷区（背离顶边），红点处为正极 + (V_BAT)。防呆缺口朝上正看开口时：左黑(- GND)、右红(+ V_BAT)！淘宝电池常见反接，插前必核对！",
     "SW1": "【防呆】电源拨动开关（仅切 Q6 0.04mA 栅极信号），黑色拨柄朝顶边伸出板外，定位柱卡入孔内。",
     "K1": "【防呆】瀚源 CPG151101S11-16（1:1 兼容凯华 MX 轴座），对准背面 3.0mm 孔定位柱烙铁焊两端大焊盘；PCB 已自带 5 脚孔，3/5 脚轴免剪脚直插。",
     "K2": "【防呆】同 K1。",
@@ -327,9 +327,14 @@ def export_lcsc_diy_csv(data: dict) -> tuple[pathlib.Path, int, float]:
         if not re.fullmatch(r"C\d+", lcsc):
             continue
         if lcsc not in by_lcsc:
+            csv_val = g["val"]
+            if lcsc == "C23162":
+                csv_val = "4.7k 1% (R3=255mA·500mAh + I2C上拉)"
+            elif lcsc == "C14663":
+                csv_val = "100nF (含C17/C18替代10nF)"
             by_lcsc[lcsc] = {
                 "lcsc": lcsc,
-                "val": g["val"],
+                "val": csv_val,
                 "fp": g["fp"],
                 "refs": [],
                 "layer": g["layer"],
