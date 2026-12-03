@@ -234,15 +234,15 @@ def write_jlc_bom_and_cpl(rows: list[dict], suffix: str) -> tuple[pathlib.Path, 
 def write_hand_solder_bom() -> pathlib.Path:
     p = RELEASE_DIR / "deskpod_v0.1_hand_solder_and_modules.csv"
     items = [
-        ("ENC1", "Alps EC11E18244A5 (20mm D-shaft w/ switch)", "C255515", 1, "Front THT (hand solder 5 pins + 2 tabs)"),
-        ("J5", "1x8 2.54mm Female Pin Header (H=8.5mm)", "Generic / 淘宝", 1, "Front THT for 1.69\" IPS ST7789 breakout"),
-        ("J6", "2x8 2.54mm Female Pin Header (H=8.5mm)", "Generic / 淘宝", 1, "Rear THT Backpack Expansion Bus"),
-        ("LED1,LED2,LED3", "WS2812C-2020-V6 (ONLY if ordering Bottom-only SMT!)", "C55109522", 3, "Optional Top SMD — omit if ordering Full Double-Side SMT"),
-        ("LCD1", "1.69\" 240x280 IPS ST7789 8-Pin SPI Module (GMT020/ZJY169)", "淘宝 ~¥15", 1, "Verify pin order: 1:GND,2:VCC,3:SCL,4:SDA,5:RES,6:DC,7:CS,8:BLK"),
-        ("BAT1", "3.7V 500mAh 502540 LiPo (5x25x40mm) w/ PCM & JST-PH 2.0 Plug", "淘宝 ~¥10", 1, "Fits cleanly inside bottom shell! VERIFY RED=+ / BLACK=- polarity against J4 silkscreen before plugging!"),
+        ("ENC1", "EC11 Rotary Encoder (20mm D-shaft w/ switch, 20 detents)", "淘宝 ~¥2", 1, "Front THT (hand solder 5 pins + 2 tabs)"),
+        ("J5", "8x 3-4cm 28/30AWG Soft Silicone Wires (DO NOT solder 8.5mm header for V0.1!)", "实验室/淘宝", 1, "V0.1 Errata: wire J5.1(top)=GND .. J5.8(bottom)=BLK to unsoldered ¥9 ST7789 blue module"),
+        ("J6", "2x8 2.54mm Female Pin Header (Optional DNP on first build)", "可选不焊", 0, "Leave unsoldered if no rear backpack yet -> extra room for 502540 battery"),
+        ("LED1,LED2,LED3", "WS2812C-2020-V6 (ONLY if ordering Bottom-only SMT!)", "C55109522", 3, "Top SMD — keep hot air <= 260C"),
+        ("LCD1", "1.69\" 240x280 IPS ST7789 8-Pin SPI Blue Module (Unsoldered pins!)", "淘宝 ~¥9.5", 1, "Buy '不焊针' version; wire 1:GND..8:BLK to J5 & tape glass flush behind top_shell window"),
+        ("BAT1", "3.7V 500mAh 502540 LiPo (5x25x40mm) w/ PCM & JST-PH 2.0 Plug", "淘宝 ~¥10-12", 1, "Solder R3=4.7k (C23162 -> 255mA 0.5C)! VERIFY RED=+ / BLACK=- before plugging into J4!"),
         ("SW_MX", "3x MX Mechanical Switches (3-pin or 5-pin!) + 1U Keycaps", "淘宝 ~¥8", 3, "Full 5-pin NPTH holes on PCB; drop-in through 1.5mm switch plate"),
-        ("KNOB", "6mm D-Shaft CNC Aluminum Knurled Knob (OD 15-17mm)", "淘宝 ~¥6", 1, "Press-fit onto ENC1 20mm shaft"),
-        ("FASTENERS", "6x M2.5x4mm OD3.5mm Heat-Set Brass Inserts + 4x M2.5x12mm Pan/Socket Screws", "淘宝 ~¥5", 6, "4 corner enclosure screws + 2 rear Backpack lock inserts"),
+        ("KNOB", "6mm D-Shaft CNC Aluminum Knurled Knob (OD 15-17mm)", "淘宝 ~¥6", 1, "Press-fit onto ENC1 20mm D-shaft"),
+        ("FASTENERS", "6x M2.5x4mm OD3.5mm Knurled Brass Inserts + 4x M2.5x12mm Pan/Socket Screws", "淘宝 ~¥5", 6, "SLA resin shell: glue brass inserts with tiny drop of 502/epoxy (DO NOT heat-set SLA resin!)"),
     ]
     with p.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)

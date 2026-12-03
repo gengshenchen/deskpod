@@ -53,15 +53,25 @@ POLARITY_NOTES = {
     "J1": "【重点】16 脚 USB-C 插座，金属外壳定位脚先卡入通孔，插口朝顶边伸出；用钢网刷锡膏或针筒锡膏+热风吹焊最防连锡。",
     "J2": "【防呆】Qwiic SH1.0 卧贴座，白色插口朝向顶边板外，4 根细脚在板内侧。",
     "J3": "【防呆】同 J2，白色插口朝顶边板外。",
-    "J4": "【极性·防呆】锂电池 JST-PH 2.0 卧贴座，白色开口朝向板内空旷区（背离顶边），红点处为正极 + (V_BAT)。",
-    "SW1": "【防呆】电源拨动开关，黑色拨柄朝顶边伸出板外，定位柱卡入孔内。",
-    "K1": "【防呆】凯华 MX 热插拔轴座，对准背面金属插孔定位柱直接烙铁点焊两端大焊盘。",
+    "J4": "【极性·防呆】锂电池 JST-PH 2.0 卧贴座，白色开口朝向板内空旷区（背离顶边），红点处为正极 + (V_BAT)。插电池前务必核对红=+黑=-！",
+    "SW1": "【防呆】电源拨动开关（仅切 Q6 0.04mA 栅极信号），黑色拨柄朝顶边伸出板外，定位柱卡入孔内。",
+    "K1": "【防呆】瀚源 CPG151101S11-16（1:1 兼容凯华 MX 轴座），对准背面 3.0mm 孔定位柱烙铁焊两端大焊盘；PCB 已自带 5 脚孔，3/5 脚轴免剪脚直插。",
     "K2": "【防呆】同 K1。",
     "K3": "【防呆】同 K1。",
     "L1": "【无极性】2.2uH 功率电感，大电流焊盘建议多吃锡。",
-    "ENC1": "【顶层直插】Alps EC11 编码器从顶面插入，背面烙铁焊 5 个引脚 + 2 个固定大脚。",
-    "J5": "【顶层直插】1×8 2.54mm 排母（高 8.5mm）从顶面垂直插入焊牢，用于插接 1.69 寸 IPS 屏。",
-    "J6": "【背面直插】2×8 2.54mm 排母（高 8.5mm）从背面垂直插入（留给扩展背夹），正面焊引脚。",
+    "R3": "【⚠️ 重要·实焊改值】适配 502540 (500mAh) 锂电池，请改焊 4.7kΩ (C23162) 使充电电流=255mA (0.51C 黄金慢充，不发热)！仅改用 1200mAh 大电池时才焊 2.2kΩ (C4190)。",
+    "C17": "【⚠️ 重要·实焊替代】原 10nF (C57112) 已取消，直接用立创本单 100nF (C14663) 焊上即可（1.0ms 滤波更稳），或用公司实验室 0603 10nF 亦可。",
+    "C18": "【⚠️ 重要·实焊替代】同 C17，直接用 100nF (C14663) 焊上即可。",
+    "ENC1": "【顶层直插·淘宝现货】EC11 20mm 半圆柄（5 脚带开关）从顶面插入，背面烙铁焊 5 脚 + 2 个固定大脚。",
+    "J5": "【⚠️ 重要·V0.1 屏幕软线接法】不焊 8.5mm 排母！淘宝 ¥9 蓝板（不焊针款）横放后与 J5 首尾相反，请用 8 根 3~4cm 细软线按丝印一一对焊：J5.1(最上方孔)=GND, J5.2=VCC, J5.3=SCL, J5.4=SDA, J5.5=RES, J5.6=DC, J5.7=CS, J5.8(最下)=BLK；屏幕正面贴齐上壳视窗内侧。",
+    "J6": "【可选不焊】背面 2×8 16-Pin 扩展背夹槽；首台暂不接背夹建议空着不焊，让底壳内部给 502540 电池留足空间！",
+}
+
+# Actual DIY hand-solder part overrides for V0.1 500mAh build (sync with paid LCSC order SO26120210220)
+DIY_REF_OVERRIDES = {
+    "R3": ("C23162", "4.7k 实焊替代2.2k (255mA·500mAh)"),
+    "C17": ("C14663", "100nF 实焊替代10nF (EC11消抖)"),
+    "C18": ("C14663", "100nF 实焊替代10nF (EC11消抖)"),
 }
 
 # Recommended hand-soldering order (lower = solder earlier)
@@ -186,6 +196,8 @@ def extract_board_data(board: pcbnew.BOARD, meta: dict[str, dict[str, str]]) -> 
             lcsc = fp.GetFieldText("LCSC")
         if lcsc in LCSC_OVERRIDES:
             lcsc, val = LCSC_OVERRIDES[lcsc]
+        if ref in DIY_REF_OVERRIDES:
+            lcsc, val = DIY_REF_OVERRIDES[ref]
         fp_name = info.get("footprint") or str(fp.GetFPID().GetLibItemName())
 
         pads = []
@@ -243,10 +255,11 @@ def extract_board_data(board: pcbnew.BOARD, meta: dict[str, dict[str, str]]) -> 
             "pads": pads,
         })
 
-    # Group into BOM rows by (layer, lcsc or val, fp)
+    # Group into BOM rows by (layer, lcsc or val, fp); keep special DIY substitute refs (R3, C17/C18) visually distinct!
     grouped: dict[tuple[str, str, str], list[dict]] = defaultdict(list)
     for p in parts:
-        key = (p["layer"], p["lcsc"] or p["val"], p["fp"])
+        grp_k = f"{p['lcsc']}__{p['val']}" if p["ref"] in DIY_REF_OVERRIDES else (p["lcsc"] or p["val"])
+        key = (p["layer"], grp_k, p["fp"])
         grouped[key].append(p)
 
     groups = []
@@ -256,7 +269,7 @@ def extract_board_data(board: pcbnew.BOARD, meta: dict[str, dict[str, str]]) -> 
         stage_id, stage_name = stage_for_group(layer, refs, plist[0]["lcsc"])
         note = next((x["note"] for x in plist if x["note"]), "")
         groups.append({
-            "id": f"{layer}_{plist[0]['lcsc'] or refs[0]}_{fp_name}",
+            "id": f"{layer}_{_k or refs[0]}_{fp_name}",
             "stage_id": stage_id,
             "stage": stage_name,
             "layer": layer,
@@ -270,9 +283,11 @@ def extract_board_data(board: pcbnew.BOARD, meta: dict[str, dict[str, str]]) -> 
 
     groups.sort(key=lambda g: (g["stage_id"], g["refs"][0]))
 
+    aux = board.GetDesignSettings().GetAuxOrigin()
+    board_h = round(pcbnew.ToMM(aux.y), 2) if pcbnew.ToMM(aux.y) > 40.0 else 64.0
     return {
         "board_w": 84.0,
-        "board_h": 58.0,
+        "board_h": board_h,
         "edges": edges,
         "silks_f": silks_f,
         "silks_b": silks_b,
@@ -420,9 +435,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 </head>
 <body>
 <header>
-  <div class="brand"><span class="dot"></span>DeskPod V0.1 交互式手焊导航图 <span style="color:var(--mut);font-weight:400;font-size:12px">84×58mm 4层板</span></div>
+  <div class="brand"><span class="dot"></span>DeskPod V0.1 交互式手焊导航图 <span style="color:var(--mut);font-weight:400;font-size:12px">84×64mm 4层板</span></div>
   <div class="controls">
-    <button id="btnBottom" class="active" onclick="setSide('Bottom')">背面 Bottom (80颗贴片·镜像实景)</button>
+    <button id="btnBottom" class="active" onclick="setSide('Bottom')">背面 Bottom (83颗·镜像实景)</button>
     <button id="btnTop" onclick="setSide('Top')">正面 Top (RGB + 直插)</button>
     <button onclick="resetView()">重置缩放</button>
     <button onclick="clearChecks()">清空打勾</button>
@@ -435,8 +450,15 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
 <main>
   <aside>
+    <div style="padding:8px 10px;background:#231814;border-bottom:1px solid #5c3318;font-size:11.5px;line-height:1.55;color:#fed7aa">
+      <b style="color:#fb923c">⚠️ V0.1 实焊必看 4 条变更备忘（已同步立创实单）：</b><br>
+      ① <b>R3</b> 改焊 <b>4.7kΩ (C23162)</b>（255mA 完美适配 500mAh 电池，别焊 2.2k）<br>
+      ② <b>C17, C18</b> 直接用 <b>100nF (C14663)</b> 替代已取消的 10nF<br>
+      ③ <b>J5</b> <b>不焊排母</b>，用 8 根 3~4cm 细软线按 <code>1:GND→8:BLK</code> 对焊不焊针蓝板<br>
+      ④ <b>J6</b> 背面 16P 排母首台可<b>空着不焊</b>，方便底壳放 502540 锂电池
+    </div>
     <div class="search-bar">
-      <input id="q" placeholder="搜索位号 (如 U5 / C14) 或料号 (如 C14663 / 100nF)..." oninput="renderList()">
+      <input id="q" placeholder="搜索位号 (如 U5 / R3 / Q6) 或料号 (如 C14663 / 100nF)..." oninput="renderList()">
     </div>
     <div class="bom-list" id="bomList"></div>
   </aside>
@@ -447,7 +469,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       <div class="mirror-tag" id="mirrorTag">背面实景镜像（与翻面放桌上一致）</div>
     </div>
     <div class="svg-wrap" id="svgWrap">
-      <svg id="pcbSvg" viewBox="-4 -4 92 66"></svg>
+      <svg id="pcbSvg" viewBox="-4 -4 92 72"></svg>
       <div class="legend">
         <span><i class="sw" style="background:#ff5a1f"></i>选中焊盘</span>
         <span><i class="sw" style="background:#ef4444;border-radius:50%"></i>1脚/阴极/正极</span>
